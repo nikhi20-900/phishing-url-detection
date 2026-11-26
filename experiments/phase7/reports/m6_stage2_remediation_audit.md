@@ -57,7 +57,7 @@ We investigated the observed discrepancies between the precomputed columns of `t
 
 #### A. Deployed Inference Path & Model-Specific Training Origins
 1. **Deployed Inference Path:** Both the Streamlit web analyzer ([`app/main.py`](file:///Users/nikhilchhetri/Desktop/phishing-url-detection/app/main.py#L17)) and CLI ([`src/cli.py`](file:///Users/nikhilchhetri/Desktop/phishing-url-detection/src/cli.py#L13)) invoke [`src.predict.analyze_url`](file:///Users/nikhilchhetri/Desktop/phishing-url-detection/src/predict.py#L507), which calls `extract_features_dataframe(url)` $\to$ `extract_url_features(url)` and passes the raw 18-column `DataFrame` directly to `model.predict_proba(features_df)` without scaling or transformation. All external benchmark evaluations (`evaluate_m5_external.py`, `evaluate_m5_1_confirmatory.py`, M6 Stage 1/2) use the identical `extract_url_features` path.
-2. **Production Control `E0` (`models/random_forest_model.joblib`):** Trained via [`src/train.py`](file:///Users/nikhilchhetri/Desktop/phishing-url-detection/src/train.py#L32-L34) directly on features extracted by `src.features.extract_url_features(url)` (empirically confirmed: reproducing `accuracy = 0.99720`, `roc_auc = 0.99820` on the deduplicated 20% PhiUSIIL split, matching `E0`'s stored artifact metrics `0.9971959` / `0.9982026`, versus `0.99666` / `0.99687` on precomputed CSV columns). **`E0` therefore has ZERO training-serving extractor mismatch** against the deployed inference pipeline.
+2. **Production Control `E0` (`models/random_forest_model.joblib`):** Trained via [`src/train.py`](file:///Users/nikhilchhetri/Desktop/phishing-url-detection/src/train.py#L32-L34) directly on features extracted by `src.features.extract_url_features(url)` across a **random stratified 80/20 split (`random_state=42`) of the $235,370$ deduplicated PhiUSIIL URLs** ($N_{\text{E0, train}} = 188,296$: $80,416$ phishing, $107,880$ legitimate; empirically confirmed by reproducing `accuracy = 0.99720`, `roc_auc = 0.99820` vs `E0`'s stored `0.9971959` / `0.9982026`). **`E0` has ZERO training-serving extractor mismatch** against the deployed inference pipeline. However, **`E0`'s $188,296$-row training population is NOT identical to M6 `train.csv`** ($170,615$ rows from a domain-grouped 70/15/15 split plus $77$ augmented benign URLs): they share exactly **$136,542$ URLs** ($80.03\%$ of M6 `train.csv`, $72.51\%$ of `E0`'s training split), with $51,754$ URLs unique to `E0`'s training split (allocated to M6 validation/test splits) and $34,073$ URLs unique to M6 `train.csv` ($33,996$ from `E0`'s 20% holdout + $77$ `phase7_m1_2_2_benign`).
 3. **Experimental Candidate `E4` (`models/phase7_candidates/rf_augmented_e4.joblib`):** Trained via [`train_random_forest.py`](file:///Users/nikhilchhetri/Desktop/phishing-url-detection/experiments/phase7/training/train_random_forest.py#L74-L91) directly on `train.csv[FEATURE_NAMES]`, constructed by [`build_dataset.py`](file:///Users/nikhilchhetri/Desktop/phishing-url-detection/experiments/phase7/training/build_dataset.py#L177-L200) as a **hybrid dataset**: `170,538` PhiUSIIL rows (`94,446` legit + `76,092` phish) use **precomputed PhiUSIIL CSV columns**, whereas `77` `phase7_m1_2_2_benign` rows (`0.05%`) use `extract_url_features` ($0$ mismatches). Consequently, **candidate `E4` exhibits active training-serving feature mismatch** when served via `src.features.extract_url_features`.
 
 #### B. Model-Input Compatibility Across All 18 Features (`train.csv` Precomputed vs `extract_url_features`)
@@ -104,7 +104,7 @@ All discrepancies originate in **upstream PhiUSIIL CSV feature-generation artifa
 - **External Cohorts (`m5_1_qualified_benchmark.csv`, $650$ legit + $650$ phish):** Have no precomputed PhiUSIIL columns; extracted via `extract_url_features` with **0** parse errors and **0** deterministic re-extraction mismatches (only 1 legitimate URL `https://www.asos.com/?` and 3 phishing URLs have a bare trailing `?` delimiter where metadata `query_bearing=False` while `NoOfQMarkInURL=1`).
 - **Two Distinct Estimands Preserved Independently (No Replacement of Frozen Training Reference):**
   1. **Estimand 1 — Model-Input Drift for `E4` (Precomputed Training Reference `train.csv[FEATURE_NAMES]` vs External `extract_url_features`):** Legitimate Mean PSI = **$1.3280$** ($11/18$ severe); Phishing Mean PSI = **$0.1877$** ($5/18$ severe). Captures total input distribution shift seen by `E4`, combining external URL evolution and `E4`'s upstream PhiUSIIL training-serving skew.
-  2. **Estimand 2 — Same-Extractor URL Drift / Model-Input Drift for `E0` (`extract_url_features(train)` vs `extract_url_features(external)`):** Legitimate Mean PSI = **$1.3429$** ($11/18$ severe); Phishing Mean PSI = **$0.1829$** ($4/18$ severe). Isolates pure URL structural drift under uniform RFC feature extraction and equals `E0`'s true training-to-external drift.
+  2. **Estimand 2 — Same-Extractor Drift Against the M6 Training Reference (`extract_url_features(train.csv)` vs `extract_url_features(external)`):** Legitimate Mean PSI = **$1.3429$** ($11/18$ severe); Phishing Mean PSI = **$0.1829$** ($4/18$ severe). Isolates pure URL structural divergence under uniform RFC feature extraction. Because frozen `E0` was trained on a distinct $188,296$-row random 80/20 PhiUSIIL split ($136,542$ shared URLs, $80.03\%$ of `train.csv`), this metric serves strictly as a **comparable same-extractor diagnostic anchored to the M6 training reference (`train.csv`)** rather than `E0`'s exact model-input drift.
 
 ---
 
@@ -133,12 +133,13 @@ We establish a rigorous distinction between network reachability and semantic gr
 
 URLs originating from the same registered domain share structural and organizational naming conventions. We conducted an independent public-suffix-aware (eTLD+1) domain analysis using a dedicated Public Suffix List (PSL) registry snapshot and implemented a 2,000-iteration domain-cluster bootstrap.
 
-- **PSL Snapshot Module:** `src/psl_snapshot.py` (SHA-256: `73bc83f0d8b9ef52d54b01e5178ef9d185d2b4f72a60536ca7f8597df8414c02`)
+- **PSL Snapshot Module:** `src/psl_snapshot.py` (SHA-256: `b0d5cb93643a1740416c591fcd0d7c0ba4dc2f044bd05378bfa990e4e5cbb555`)
 - **PSL Rule Snapshot Artifact:** `src/psl_snapshot_rules.txt` (SHA-256: `45856706cbf240e0f4582c26b33df40c07da54717267815ef08477e974e11755`)
 - **Snapshot Version, Scope & Completeness:** `2026-11-19-v1` — **Curated subset** ($265$ multi-part ICANN & private rules; canonical rules SHA-256: `acb747b51af3f0e059f46f355cbe860ec7f16132496524d7f0739767db5c2589`). This curated subset is explicitly documented as **NOT equivalent** to a complete mirror of the full Mozilla Public Suffix List ($\sim 9,000+$ rules).
 - **Documented Source:** Derived from Mozilla Public Suffix List (`https://publicsuffix.org/list/public_suffix_list.dat`)
+- **Exact Fallback Behavior (`src/psl_snapshot.py`):** IPv4 and IPv6 literals resolve directly to the literal host. Domain hosts check longest-first ($4$-part $\to$ $3$-part $\to$ $2$-part) against `PUBLIC_SUFFIX_REGISTRY` ($265$ rules). Any suffix absent from those $265$ rules falls back to the **default single-label TLD rule (`parts[-2:]`)**, assuming only the rightmost label is a public suffix.
 
-### 4.1 Independent PSL Domain Extraction, Counts & Clustering
+### 4.1 Independent PSL Domain Extraction, Counts, Clustering & Curated Fallback Impact
 
 Using independent eTLD+1 resolution directly from raw URL strings (handling multi-level ccTLDs such as `.gov.kz`, `.fgov.be`, `.public.lu`, `.co.uk`, and multi-tenant hosting platforms):
 - Under exact PSL parsing, `wayland.freedesktop.org` correctly collapses to `freedesktop.org`.
@@ -148,13 +149,18 @@ Using independent eTLD+1 resolution directly from raw URL strings (handling mult
 |:---|:---:|:---:|:---:|:---:|:---:|
 | **Sample Count ($N$)** | 650 | 650 | 1,300 | 1,300 | **PASS** |
 | **Unique Hostnames (FQDN)** | 219 | 650 | 869 | — | **PASS** |
-| **Unique Registered Domains (eTLD+1)** | **159** | **650** | **809** | — | **PASS** |
+| **Unique Registered Domains (eTLD+1, Curated PSL + Fallback)** | **159** | **650** | **809** | — | **PASS** |
 | **Maximum URLs per Domain** | **6** (`freedesktop.org`) | **1** | **6** | $\le 6$ legit, $\le 3$ phish | **PASS** |
 | **Cluster Size Distribution** | 1: 24, 2: 13, 3: 3, 4: 5, 5: 113, 6: 1 | 1: 650 | — | Capped | **PASS** |
 | **Cross-Class Domain Overlap** | **0** | **0** | **0** | **0** | **PASS** |
 | **Training Split Domain Overlap** | **0** | **0** | **0** | **0** | **PASS** |
 
-Both cross-class domain overlap ($D_{\text{ext, legit}} \cap D_{\text{ext, phish}} = \emptyset$) and training domain overlap ($D_{\text{train}} \cap D_{\text{ext}} = \emptyset$ across 133,739 unique PSL training domains) are certified **100% zero**.
+#### Quantified Fallback Exposure & Implications for Domain Independence and Cluster Bootstrap:
+- **External Legitimate ($N = 650 \to 159$ resolved domains):** $37$ URLs matched a curated multi-part rule; $197$ URLs are $2$-label hosts ($0$ bare public suffixes); and **$416$ URLs ($64.0\%$) across $108$ unique resolved $2$-label tails** have $\ge 3$ labels and resolved via the single-label `parts[-2:]` fallback. Audit of all $108$ resolved tails confirms institutional second-level domains (e.g., `bcl.lu`, `bde.es`, `bnr.ro`, `cnb.cz`, `cso.ie`, `dst.dk`, `ine.pt`, `ksh.hu`, `mnb.hu`, `nbb.be`, `nsi.bg`, `psp.cz`, `sfc.hk`, `snb.ch`, `ssb.no`) without cross-tenant over-collapse.
+- **External Phishing ($N = 650 \to 650$ resolved domains):** $6$ URLs matched a curated multi-part rule; $4$ are IPv4 literals; $273$ are $2$-label hosts ($0$ bare public suffixes); and **$367$ URLs ($56.46\%$) across $367$ distinct resolved $2$-label tails** have $\ge 3$ labels and resolved via `parts[-2:]` fallback. Because every $3+$-label fallback tail in phishing has **cluster size $1$ (`max = 1`)**—including uncaptured multi-tenant/ccTLD-like hosts such as `supabase.co`, `dpdns.org`, `mystagingwebsite.com`, `xo.je`, `us.cc`, `eu.cc`, `ccwu.cc`, and `powr.io`—missing rules could only split a singleton further (remaining size $1$). Thus phishing domain count ($650$), max cluster size ($1$), and phishing cluster bootstrap CIs remain numerically unchanged on this benchmark.
+- **Residual Scope Disclosure:** Registered-domain counts ($159$ legit, $650$ phish, $809$ total), cluster distributions, training-overlap checks, and cluster bootstrap CIs reflect the frozen **265-rule curated subset plus `parts[-2:]` fallback**, and full exact equivalence with a complete $\sim 9,000+$-rule Mozilla PSL `.dat` mirror is explicitly not asserted outside the captured rules.
+
+Both cross-class domain overlap ($D_{\text{ext, legit}} \cap D_{\text{ext, phish}} = \emptyset$) and training domain overlap ($D_{\text{train}} \cap D_{\text{ext}} = \emptyset$ across 133,739 unique PSL training domains) are zero under this snapshot.
 
 ### 4.2 Domain-Cluster-Aware Bootstrap Uncertainty Analysis ($B = 2,000$ Iterations)
 
@@ -360,14 +366,14 @@ All Stage 2 audit artifacts have been generated deterministically and cryptograp
 
 | Artifact Name | File Path | File Size | SHA-256 Checksum |
 |:---|:---|:---:|:---|
-| **18-Feature Drift Scorecard** | `experiments/phase7/reports/m6_covariate_shift_scorecard.json` | 53.3 KB | `889554babee0dafe5d1137d68019e67f2ea63e53a6b15c80b7a319a47d2904ec` |
-| **Full Covariate Shift Dataset** | `experiments/phase7/reports/m6_covariate_shift_full.json` | 288.8 KB | `065ecfa4738c94306443bf62e21a38f9d6ec48c15912ff624f49f60be7876b7c` |
-| **Domain Independence & Bootstrap** | `experiments/phase7/reports/m6_stage2_domain_independence.json` | 26.1 KB | `ebda18472869cb075870c47ba5d53f4443ffffef852857aa6449da3a907cf958` |
-| **Statistical Inference & BH FDR** | `experiments/phase7/reports/m6_stage2_statistical_inference.json` | 31.0 KB | `31b267b77479f7c0602d1dbb0749226a84baf67b2c7683804bacc3aa1f52d28e` |
-| **PSI Sensitivity Analysis** | `experiments/phase7/reports/m6_stage2_psi_sensitivity.json` | 31.9 KB | `5321937ff0ddca18db01eea2b452e76519b6b9b394df0342c00286a8aa80531a` |
-| **PSL Registry Snapshot Module** | `src/psl_snapshot.py` | 8.0 KB | `73bc83f0d8b9ef52d54b01e5178ef9d185d2b4f72a60536ca7f8597df8414c02` |
+| **18-Feature Drift Scorecard** | `experiments/phase7/reports/m6_covariate_shift_scorecard.json` | 53.3 KB | `8428d52c07937240b969c7fbb60534b61074eade6e70a38ff255263fd44d4600` |
+| **Full Covariate Shift Dataset** | `experiments/phase7/reports/m6_covariate_shift_full.json` | 294.2 KB | `1fa420e56b33cc9e4df5e124abe283874ffda2d7caffa28e46ee1184f38ad45f` |
+| **Domain Independence & Bootstrap** | `experiments/phase7/reports/m6_stage2_domain_independence.json` | 29.7 KB | `f558d2f2b970695883326b4115af531312a062c252a1259cd0a0c34e2c0ce932` |
+| **Statistical Inference & BH FDR** | `experiments/phase7/reports/m6_stage2_statistical_inference.json` | 31.0 KB | `d764262f20c49d256c0de47e4d0baacc8e66452075934d090e39c5d2cb32f1f1` |
+| **PSI Sensitivity Analysis** | `experiments/phase7/reports/m6_stage2_psi_sensitivity.json` | 31.9 KB | `457d75699101e1cef0ee437b2575870700f99d4645d83b0f52b55dd7e8f77661` |
+| **PSL Registry Snapshot Module** | `src/psl_snapshot.py` | 12.1 KB | `b0d5cb93643a1740416c591fcd0d7c0ba4dc2f044bd05378bfa990e4e5cbb555` |
 | **PSL Curated Rules Snapshot** | `src/psl_snapshot_rules.txt` | 2.2 KB | `45856706cbf240e0f4582c26b33df40c07da54717267815ef08477e974e11755` |
-| **Stage 2 Remediation Audit Report** | `experiments/phase7/reports/m6_stage2_remediation_audit.md` | ~42 KB | *(Self-Documenting)* |
+| **Stage 2 Remediation Audit Report** | `experiments/phase7/reports/m6_stage2_remediation_audit.md` | ~44 KB | *(Self-Documenting)* |
 
 ---
 

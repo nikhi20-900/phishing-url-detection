@@ -1,5 +1,5 @@
 {
-  "timestamp_utc": "2026-11-26T17:25:21.288608+00:00",
+  "timestamp_utc": "2026-11-26T17:35:39.542873+00:00",
   "hypothesis_family_definition": {
     "family_size_m": 36,
     "description": "18 legitimate features + 18 phishing features evaluated for covariate shift against training baseline.",

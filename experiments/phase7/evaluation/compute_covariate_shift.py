@@ -45,7 +45,12 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT))
 
 from src.features import FEATURE_NAMES, extract_url_features
-from src.psl_snapshot import extract_fqdn, extract_psl_registered_domain, get_psl_snapshot_metadata
+from src.psl_snapshot import (
+    audit_psl_fallback_coverage,
+    extract_fqdn,
+    extract_psl_registered_domain,
+    get_psl_snapshot_metadata,
+)
 from experiments.phase7.evaluation.m6_diagnostics_utils import (
     compute_psi,
     compute_bh_fdr,
@@ -450,6 +455,24 @@ def audit_finding_a_integrity(train_df: pd.DataFrame, bench_df: pd.DataFrame) ->
          & phish_sub["url"].str.contains(r"://\d+\.\d+\.\d+\.\d+\.")).sum()
     )
 
+    # Reconstruct frozen E0's exact random 80/20 split vs M6 train.csv for population equivalence check
+    from sklearn.model_selection import train_test_split as _sk_split
+
+    phiusiil_raw_path = REPO_ROOT / "data" / "PhiUSIIL_Phishing_URL_Dataset.csv"
+    phi_dedup_urls_df = pd.read_csv(phiusiil_raw_path, usecols=["URL", "label"]).drop_duplicates(subset=["URL"])
+    e0_x_tr, _, e0_y_tr, _ = _sk_split(
+        phi_dedup_urls_df["URL"].to_numpy(),
+        phi_dedup_urls_df["label"].to_numpy(),
+        test_size=0.2,
+        random_state=42,
+        stratify=phi_dedup_urls_df["label"].to_numpy(),
+    )
+    e0_train_urls = set(e0_x_tr)
+    m6_train_urls = set(train_df["url"].values)
+    e0_m6_shared = e0_train_urls.intersection(m6_train_urls)
+    e0_only = e0_train_urls - m6_train_urls
+    m6_only = m6_train_urls - e0_train_urls
+
     training_serving_compatibility_investigation = {
         "deployed_inference_path": {
             "entrypoints": ["app/main.py", "src/cli.py", "src/predict.py:analyze_url"],
@@ -457,12 +480,43 @@ def audit_finding_a_integrity(train_df: pd.DataFrame, bench_df: pd.DataFrame) ->
             "preprocessing_or_scaling": "None (18 extracted features passed directly to model.predict_proba(features_df))",
             "external_evaluation_path": "evaluate_m5_external.py, evaluate_m5_1_confirmatory.py, M6 Stage 1/2 all invoke src.features.extract_url_features",
         },
+        "training_population_comparison_e0_vs_m6_train": {
+            "are_populations_identical": False,
+            "e0_training_split_description": (
+                "Random stratified 80/20 split (random_state=42) of 235,370 deduplicated PhiUSIIL URLs (src/train.py)"
+            ),
+            "e0_training_n": int(len(e0_x_tr)),
+            "e0_training_phishing_n": int(np.sum(e0_y_tr == 0)),
+            "e0_training_legitimate_n": int(np.sum(e0_y_tr == 1)),
+            "m6_train_csv_description": (
+                "Registered-domain-grouped 70/15/15 split of deduplicated PhiUSIIL URLs + 77 augmented benign URLs (build_dataset.py)"
+            ),
+            "m6_train_csv_n": int(len(train_df)),
+            "exact_url_overlap": int(len(e0_m6_shared)),
+            "overlap_pct_of_m6_train": round(len(e0_m6_shared) / len(m6_train_urls) * 100.0, 2),
+            "overlap_pct_of_e0_train": round(len(e0_m6_shared) / len(e0_train_urls) * 100.0, 2),
+            "urls_in_e0_train_only": int(len(e0_only)),
+            "urls_in_m6_train_only": int(len(m6_only)),
+            "m6_only_breakdown": {
+                "from_e0_20pct_test_split": int(len(m6_only - set(legit_aug_sub["url"].values))),
+                "augmented_phase7_m1_2_2_benign": int(len(legit_aug_sub)),
+            },
+            "epistemic_consequence": (
+                "Because E0's 188,296-row training population and M6 train.csv (170,615 rows) share only 136,542 URLs "
+                "(80.03% of M6 train.csv), running extract_url_features on M6 train.csv produces a comparable "
+                "same-extractor drift diagnostic against the M6 training reference rather than frozen E0's exact model-input drift."
+            ),
+        },
         "model_training_feature_origins": {
             "E0_production_control": {
                 "training_script": "src/train.py:train_and_save_model",
                 "feature_source": "100% dynamically extracted via src.features.extract_url_features(u)",
                 "training_serving_skew_status": "ZERO_TRAINING_SERVING_EXTRACTOR_SKEW",
-                "authoritative_drift_estimand": "same_extractor_drift_comparison (Mean PSI: 1.3429 legit, 0.1829 phish)",
+                "training_population_equivalence_to_m6_train": "NOT_IDENTICAL_80_03_PCT_OVERLAP",
+                "comparable_drift_diagnostic": (
+                    "same_extractor_drift_against_m6_reference (Mean PSI: 1.3429 legit, 0.1829 phish; "
+                    "comparable diagnostic anchored to M6 train.csv, NOT E0's exact 188,296-row model-input drift)"
+                ),
             },
             "E4_candidate_model": {
                 "training_script": "experiments/phase7/training/build_dataset.py + train_random_forest.py",
@@ -528,10 +582,12 @@ def audit_finding_a_integrity(train_df: pd.DataFrame, bench_df: pd.DataFrame) ->
                 "Legit Mean PSI = 1.3280, Phish Mean PSI = 0.1877) measures the total input shift seen by frozen model E4 "
                 "(combining external domain evolution + E4's upstream PhiUSIIL extractor skew)."
             ),
-            "estimand_2_same_extractor_drift_e0": (
-                "Same-extractor drift (extract_url_features(train) vs extract_url_features(external): "
-                "Legit Mean PSI = 1.3429, Phish Mean PSI = 0.1829) isolates pure URL structural divergence under uniform "
-                "RFC feature extraction and serves as the exact model-input drift estimand for frozen model E0."
+            "estimand_2_same_extractor_drift_against_m6_reference": (
+                "Same-extractor drift against the M6 training reference (extract_url_features(train.csv) vs "
+                "extract_url_features(external): Legit Mean PSI = 1.3429, Phish Mean PSI = 0.1829) isolates pure URL "
+                "structural divergence under uniform RFC feature extraction. It serves as a comparable same-extractor "
+                "diagnostic anchored to M6 train.csv rather than frozen E0's exact model-input drift, because E0 was trained "
+                "on a different 188,296-row random 80/20 PhiUSIIL split sharing only 136,542 URLs (80.03%) with M6 train.csv."
             ),
         },
     }
@@ -557,8 +613,10 @@ def audit_finding_a_integrity(train_df: pd.DataFrame, bench_df: pd.DataFrame) ->
         "reference_ground_truth_justification": (
             "Candidate model E4 was trained directly on the hybrid feature columns of train.csv (170,538 precomputed "
             "PhiUSIIL rows + 77 extract_url_features benign augmentation rows), whereas production control E0 was trained "
-            "exclusively on extract_url_features. Both drift estimands are preserved and separated explicitly: "
-            "(1) precomputed-training-reference drift (E4 model-input drift) and (2) same-extractor drift (E0 model-input / pure URL drift)."
+            "exclusively on extract_url_features across a distinct 188,296-row random 80/20 PhiUSIIL split (sharing 136,542 URLs "
+            "with M6 train.csv). Both drift estimands are preserved and separated explicitly: "
+            "(1) precomputed-training-reference drift (E4 model-input drift) and "
+            "(2) same-extractor drift against the M6 training reference (comparable pure URL drift diagnostic anchored to train.csv)."
         ),
         "training_feature_extraction_skew_audit": train_skew_audit,
         "benchmark_feature_extraction_skew_audit": bench_skew_audit,
@@ -740,6 +798,39 @@ def audit_finding_c_domain_clustering(
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "methodology": "Independent Public Suffix List (PSL) snapshot extraction with 2,000-iteration cluster bootstrap",
         "psl_specification": get_psl_snapshot_metadata(),
+        "curated_psl_fallback_analysis": {
+            "fallback_rule": (
+                "If a parsed FQDN is neither an IPv4/IPv6 literal nor matches a 4-part, 3-part, or 2-part entry "
+                "in the 265-rule curated PUBLIC_SUFFIX_REGISTRY, extract_psl_registered_domain falls back to the "
+                "default single-label TLD rule ('parts[-2:]')."
+            ),
+            "completeness_disclosure": (
+                "Because the frozen 265-rule snapshot is a curated subset rather than a full ~9,000+ rule Mozilla PSL "
+                "mirror, any 3+-label URL whose multi-part ICANN ccTLD or private hosting suffix is absent from the "
+                "265 rules collapses to its final two DNS labels ('parts[-2:]')."
+            ),
+            "legitimate_cohort_fallback_coverage": audit_psl_fallback_coverage(legit_df["url"]),
+            "phishing_cohort_fallback_coverage": audit_psl_fallback_coverage(phish_df["url"]),
+            "implications_for_counts_clusters_independence_and_bootstrap": {
+                "legitimate_cohort_effect": (
+                    "37/650 URLs matched curated multi-part rules, 197/650 are 2-label hosts (0 bare public suffixes), "
+                    "and 416/650 URLs (across 108 unique 2-label domains) used the 3+-label 'parts[-2:]' fallback. "
+                    "Inspection of all 108 resolved 2-label fallback domains confirms institutional second-level entities "
+                    "(e.g., bcl.lu, bde.es, bnr.ro, cnb.cz, cso.ie, dst.dk, ine.pt, ksh.hu, mnb.hu, nbb.be, nsi.bg, "
+                    "psp.cz, sfc.hk, snb.ch, ssb.no) without cross-tenant over-collapse, while exact equivalence to "
+                    "a complete Mozilla PSL mirror (~9,000+ rules) is explicitly not asserted."
+                ),
+                "phishing_cohort_effect": (
+                    "6/650 URLs matched curated multi-part rules, 4/650 are IPv4 literals, 273/650 are 2-label hosts "
+                    "(0 bare public suffixes), and 367/650 URLs (all 367 distinct resolved 2-label tails) used the 3+-label "
+                    "'parts[-2:]' fallback. Because every 3+-label fallback tail in phishing has cluster size 1 (max=1), "
+                    "including private/ccTLD-like hosts such as supabase.co, dpdns.org, mystagingwebsite.com, xo.je, "
+                    "us.cc, eu.cc, ccwu.cc, and powr.io, uncaptured suffix rules could only split an already-singleton "
+                    "domain (still cluster size 1). Thus phishing domain count (650), max cluster size (1), and phishing "
+                    "cluster bootstrap CIs remain numerically unchanged on this benchmark under the curated snapshot."
+                ),
+            },
+        },
         "domain_counts": {
             "fully_qualified_domain_names_fqdn": {
                 "legitimate": legit_fqdns,

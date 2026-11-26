@@ -697,7 +697,15 @@ class TestM6OperationalReadiness:
 
         # Training-serving compatibility & upstream PhiUSIIL root-cause checks
         ts_inv = audit_a["training_serving_compatibility_investigation"]
+        e0_vs_m6 = ts_inv["training_population_comparison_e0_vs_m6_train"]
+        assert e0_vs_m6["are_populations_identical"] is False
+        assert e0_vs_m6["e0_training_n"] == 188296
+        assert e0_vs_m6["m6_train_csv_n"] == 170615
+        assert e0_vs_m6["exact_url_overlap"] == 136542
         assert ts_inv["model_training_feature_origins"]["E0_production_control"]["training_serving_skew_status"] == "ZERO_TRAINING_SERVING_EXTRACTOR_SKEW"
+        assert ts_inv["model_training_feature_origins"]["E0_production_control"]["training_population_equivalence_to_m6_train"] == "NOT_IDENTICAL_80_03_PCT_OVERLAP"
+        assert "estimand_2_same_extractor_drift_against_m6_reference" in ts_inv["two_estimands_separation"]
+        assert "estimand_2_same_extractor_drift_e0" not in ts_inv["two_estimands_separation"]
         assert ts_inv["model_training_feature_origins"]["E4_candidate_model"]["training_serving_skew_status"] == "ACTIVE_HYBRID_TRAINING_SERVING_SKEW"
         assert ts_inv["model_training_feature_origins"]["E4_candidate_model"]["augmented_benign_mismatches_against_extractor"] == 0
         rc = ts_inv["upstream_phiusiil_root_causes"]
@@ -754,6 +762,27 @@ class TestM6OperationalReadiness:
         assert iso["cross_class_status"] == "CERTIFIED_ZERO_OVERLAP"
         assert iso["training_overlap_count"] == 0
         assert iso["training_status"] == "CERTIFIED_ZERO_OVERLAP"
+
+        # Curated PSL fallback coverage & non-equivalence checks
+        fb = domain_data["curated_psl_fallback_analysis"]
+        legit_fb = fb["legitimate_cohort_fallback_coverage"]
+        assert legit_fb["total_urls"] == 650
+        assert legit_fb["curated_multi_part_rule_urls"] == 37
+        assert legit_fb["two_label_host_urls"] == 197
+        assert legit_fb["bare_public_suffix_two_label_hits"] == 0
+        assert legit_fb["three_plus_label_single_tld_fallback_urls"] == 416
+        assert legit_fb["three_plus_label_single_tld_fallback_unique_domains"] == 108
+
+        phish_fb = fb["phishing_cohort_fallback_coverage"]
+        assert phish_fb["total_urls"] == 650
+        assert phish_fb["curated_multi_part_rule_urls"] == 6
+        assert phish_fb["ip_literal_urls"] == 4
+        assert phish_fb["two_label_host_urls"] == 273
+        assert phish_fb["bare_public_suffix_two_label_hits"] == 0
+        assert phish_fb["three_plus_label_single_tld_fallback_urls"] == 367
+        assert phish_fb["three_plus_label_single_tld_fallback_unique_domains"] == 367
+        assert phish_fb["three_plus_label_fallback_max_cluster_size"] == 1
+        assert phish_fb["all_three_plus_label_fallback_domains_singleton"] is True
 
         # PSL snapshot metadata & cryptographic integrity
         psl_spec = domain_data["psl_specification"]
@@ -998,6 +1027,21 @@ class TestM6Stage2SyntheticMathematicalRigour:
         assert extract_psl_registered_domain("http://example.com:notaport/path") == "example.com"
         assert extract_fqdn("http://example.com") == "example.com"
         assert extract_psl_registered_domain("http://example.com") == "example.com"
+
+        from src.psl_snapshot import audit_psl_fallback_coverage
+
+        fb_cov = audit_psl_fallback_coverage([
+            "https://news.bbc.co.uk/sport",
+            "https://example.com/login",
+            "https://a.b.unknownhost.org/p",
+            "http://192.168.1.100:8080/a",
+        ])
+        assert fb_cov["total_urls"] == 4
+        assert fb_cov["curated_multi_part_rule_urls"] == 1
+        assert fb_cov["two_label_host_urls"] == 1
+        assert fb_cov["three_plus_label_single_tld_fallback_urls"] == 1
+        assert fb_cov["ip_literal_urls"] == 1
+        assert fb_cov["three_plus_label_fallback_max_cluster_size"] == 1
 
     def test_math_synthetic_cluster_bootstrap_behavior(self):
         """Verify cluster preservation and conditional reproducibility in domain-cluster bootstrap."""

@@ -1,5 +1,5 @@
 {
-  "timestamp_utc": "2026-11-26T17:25:21.264678+00:00",
+  "timestamp_utc": "2026-11-26T17:35:39.514106+00:00",
   "methodology": "Independent Public Suffix List (PSL) snapshot extraction with 2,000-iteration cluster bootstrap",
   "psl_specification": {
     "snapshot_version": "2026-11-19-v1",
@@ -9,10 +9,51 @@
     "rule_count": 265,
     "canonical_rules_sha256": "acb747b51af3f0e059f46f355cbe860ec7f16132496524d7f0739767db5c2589",
     "snapshot_file_path": "src/psl_snapshot.py",
-    "snapshot_file_sha256": "73bc83f0d8b9ef52d54b01e5178ef9d185d2b4f72a60536ca7f8597df8414c02",
+    "snapshot_file_sha256": "b0d5cb93643a1740416c591fcd0d7c0ba4dc2f044bd05378bfa990e4e5cbb555",
     "snapshot_rules_file_path": "src/psl_snapshot_rules.txt",
     "snapshot_rules_file_sha256": "45856706cbf240e0f4582c26b33df40c07da54717267815ef08477e974e11755",
-    "extraction_policy": "Independent eTLD+1 resolution from raw URL strings"
+    "extraction_policy": "Independent eTLD+1 resolution from raw URL strings",
+    "fallback_behavior": "If a parsed FQDN is neither an IPv4/IPv6 literal nor matches any 4-part, 3-part, or 2-part suffix in PUBLIC_SUFFIX_REGISTRY (265 curated multi-part rules), extract_psl_registered_domain falls back to the default single-label TLD rule ('parts[-2:]'), assuming only the rightmost DNS label is public."
+  },
+  "curated_psl_fallback_analysis": {
+    "fallback_rule": "If a parsed FQDN is neither an IPv4/IPv6 literal nor matches a 4-part, 3-part, or 2-part entry in the 265-rule curated PUBLIC_SUFFIX_REGISTRY, extract_psl_registered_domain falls back to the default single-label TLD rule ('parts[-2:]').",
+    "completeness_disclosure": "Because the frozen 265-rule snapshot is a curated subset rather than a full ~9,000+ rule Mozilla PSL mirror, any 3+-label URL whose multi-part ICANN ccTLD or private hosting suffix is absent from the 265 rules collapses to its final two DNS labels ('parts[-2:]').",
+    "legitimate_cohort_fallback_coverage": {
+      "total_urls": 650,
+      "curated_multi_part_rule_urls": 37,
+      "curated_multi_part_rule_unique_domains": 11,
+      "two_label_host_urls": 197,
+      "two_label_host_unique_domains": 70,
+      "bare_public_suffix_two_label_hits": 0,
+      "ip_literal_urls": 0,
+      "single_label_urls": 0,
+      "empty_host_urls": 0,
+      "three_plus_label_single_tld_fallback_urls": 416,
+      "three_plus_label_single_tld_fallback_unique_domains": 108,
+      "three_plus_label_fallback_pct_of_urls": 64.0,
+      "three_plus_label_fallback_max_cluster_size": 5,
+      "all_three_plus_label_fallback_domains_singleton": false
+    },
+    "phishing_cohort_fallback_coverage": {
+      "total_urls": 650,
+      "curated_multi_part_rule_urls": 6,
+      "curated_multi_part_rule_unique_domains": 6,
+      "two_label_host_urls": 273,
+      "two_label_host_unique_domains": 273,
+      "bare_public_suffix_two_label_hits": 0,
+      "ip_literal_urls": 4,
+      "single_label_urls": 0,
+      "empty_host_urls": 0,
+      "three_plus_label_single_tld_fallback_urls": 367,
+      "three_plus_label_single_tld_fallback_unique_domains": 367,
+      "three_plus_label_fallback_pct_of_urls": 56.46,
+      "three_plus_label_fallback_max_cluster_size": 1,
+      "all_three_plus_label_fallback_domains_singleton": true
+    },
+    "implications_for_counts_clusters_independence_and_bootstrap": {
+      "legitimate_cohort_effect": "37/650 URLs matched curated multi-part rules, 197/650 are 2-label hosts (0 bare public suffixes), and 416/650 URLs (across 108 unique 2-label domains) used the 3+-label 'parts[-2:]' fallback. Inspection of all 108 resolved 2-label fallback domains confirms institutional second-level entities (e.g., bcl.lu, bde.es, bnr.ro, cnb.cz, cso.ie, dst.dk, ine.pt, ksh.hu, mnb.hu, nbb.be, nsi.bg, psp.cz, sfc.hk, snb.ch, ssb.no) without cross-tenant over-collapse, while exact equivalence to a complete Mozilla PSL mirror (~9,000+ rules) is explicitly not asserted.",
+      "phishing_cohort_effect": "6/650 URLs matched curated multi-part rules, 4/650 are IPv4 literals, 273/650 are 2-label hosts (0 bare public suffixes), and 367/650 URLs (all 367 distinct resolved 2-label tails) used the 3+-label 'parts[-2:]' fallback. Because every 3+-label fallback tail in phishing has cluster size 1 (max=1), including private/ccTLD-like hosts such as supabase.co, dpdns.org, mystagingwebsite.com, xo.je, us.cc, eu.cc, ccwu.cc, and powr.io, uncaptured suffix rules could only split an already-singleton domain (still cluster size 1). Thus phishing domain count (650), max cluster size (1), and phishing cluster bootstrap CIs remain numerically unchanged on this benchmark under the curated snapshot."
+    }
   },
   "domain_counts": {
     "fully_qualified_domain_names_fqdn": {

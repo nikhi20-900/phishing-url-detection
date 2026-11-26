@@ -3,8 +3,8 @@
     "stage": "STAGE_2_CLASS_SEPARATED_COVARIATE_SHIFT",
     "milestone": "Phase 7 \u2014 M6",
     "analysis_type": "Class-Separated Distribution Drift & Covariate Shift Scorecard (Remediation & Audit)",
-    "created_at_utc": "2026-11-26T17:25:21.585187+00:00",
-    "execution_duration_seconds": 7.269043922424316,
+    "created_at_utc": "2026-11-26T17:35:39.847516+00:00",
+    "execution_duration_seconds": 7.76826286315918,
     "governance_status": "ZERO_RETRAINING_MODEL_IMMUTABILITY_PRESERVED",
     "models": {
       "e0_sha256": "95f09ddc7bda88bad29cf8329a5ee83f74079da24d4e916427e95524d02f39bb",
@@ -1578,7 +1578,7 @@
       "phishing": 0,
       "legitimate": 1
     },
-    "reference_ground_truth_justification": "Candidate model E4 was trained directly on the hybrid feature columns of train.csv (170,538 precomputed PhiUSIIL rows + 77 extract_url_features benign augmentation rows), whereas production control E0 was trained exclusively on extract_url_features. Both drift estimands are preserved and separated explicitly: (1) precomputed-training-reference drift (E4 model-input drift) and (2) same-extractor drift (E0 model-input / pure URL drift).",
+    "reference_ground_truth_justification": "Candidate model E4 was trained directly on the hybrid feature columns of train.csv (170,538 precomputed PhiUSIIL rows + 77 extract_url_features benign augmentation rows), whereas production control E0 was trained exclusively on extract_url_features across a distinct 188,296-row random 80/20 PhiUSIIL split (sharing 136,542 URLs with M6 train.csv). Both drift estimands are preserved and separated explicitly: (1) precomputed-training-reference drift (E4 model-input drift) and (2) same-extractor drift against the M6 training reference (comparable pure URL drift diagnostic anchored to train.csv).",
     "training_feature_extraction_skew_audit": {
       "URLLength": {
         "mismatches_per_1000": 780,
@@ -2504,12 +2504,32 @@
         "preprocessing_or_scaling": "None (18 extracted features passed directly to model.predict_proba(features_df))",
         "external_evaluation_path": "evaluate_m5_external.py, evaluate_m5_1_confirmatory.py, M6 Stage 1/2 all invoke src.features.extract_url_features"
       },
+      "training_population_comparison_e0_vs_m6_train": {
+        "are_populations_identical": false,
+        "e0_training_split_description": "Random stratified 80/20 split (random_state=42) of 235,370 deduplicated PhiUSIIL URLs (src/train.py)",
+        "e0_training_n": 188296,
+        "e0_training_phishing_n": 80416,
+        "e0_training_legitimate_n": 107880,
+        "m6_train_csv_description": "Registered-domain-grouped 70/15/15 split of deduplicated PhiUSIIL URLs + 77 augmented benign URLs (build_dataset.py)",
+        "m6_train_csv_n": 170615,
+        "exact_url_overlap": 136542,
+        "overlap_pct_of_m6_train": 80.03,
+        "overlap_pct_of_e0_train": 72.51,
+        "urls_in_e0_train_only": 51754,
+        "urls_in_m6_train_only": 34073,
+        "m6_only_breakdown": {
+          "from_e0_20pct_test_split": 33996,
+          "augmented_phase7_m1_2_2_benign": 77
+        },
+        "epistemic_consequence": "Because E0's 188,296-row training population and M6 train.csv (170,615 rows) share only 136,542 URLs (80.03% of M6 train.csv), running extract_url_features on M6 train.csv produces a comparable same-extractor drift diagnostic against the M6 training reference rather than frozen E0's exact model-input drift."
+      },
       "model_training_feature_origins": {
         "E0_production_control": {
           "training_script": "src/train.py:train_and_save_model",
           "feature_source": "100% dynamically extracted via src.features.extract_url_features(u)",
           "training_serving_skew_status": "ZERO_TRAINING_SERVING_EXTRACTOR_SKEW",
-          "authoritative_drift_estimand": "same_extractor_drift_comparison (Mean PSI: 1.3429 legit, 0.1829 phish)"
+          "training_population_equivalence_to_m6_train": "NOT_IDENTICAL_80_03_PCT_OVERLAP",
+          "comparable_drift_diagnostic": "same_extractor_drift_against_m6_reference (Mean PSI: 1.3429 legit, 0.1829 phish; comparable diagnostic anchored to M6 train.csv, NOT E0's exact 188,296-row model-input drift)"
         },
         "E4_candidate_model": {
           "training_script": "experiments/phase7/training/build_dataset.py + train_random_forest.py",
@@ -2590,7 +2610,7 @@
       },
       "two_estimands_separation": {
         "estimand_1_model_input_drift_e4": "Precomputed-training-reference drift (train.csv[FEATURE_NAMES] vs external extract_url_features: Legit Mean PSI = 1.3280, Phish Mean PSI = 0.1877) measures the total input shift seen by frozen model E4 (combining external domain evolution + E4's upstream PhiUSIIL extractor skew).",
-        "estimand_2_same_extractor_drift_e0": "Same-extractor drift (extract_url_features(train) vs extract_url_features(external): Legit Mean PSI = 1.3429, Phish Mean PSI = 0.1829) isolates pure URL structural divergence under uniform RFC feature extraction and serves as the exact model-input drift estimand for frozen model E0."
+        "estimand_2_same_extractor_drift_against_m6_reference": "Same-extractor drift against the M6 training reference (extract_url_features(train.csv) vs extract_url_features(external): Legit Mean PSI = 1.3429, Phish Mean PSI = 0.1829) isolates pure URL structural divergence under uniform RFC feature extraction. It serves as a comparable same-extractor diagnostic anchored to M6 train.csv rather than frozen E0's exact model-input drift, because E0 was trained on a different 188,296-row random 80/20 PhiUSIIL split sharing only 136,542 URLs (80.03%) with M6 train.csv."
       }
     }
   },
@@ -2633,7 +2653,7 @@
     }
   },
   "audit_finding_c_domain_clustering": {
-    "timestamp_utc": "2026-11-26T17:25:21.264678+00:00",
+    "timestamp_utc": "2026-11-26T17:35:39.514106+00:00",
     "methodology": "Independent Public Suffix List (PSL) snapshot extraction with 2,000-iteration cluster bootstrap",
     "psl_specification": {
       "snapshot_version": "2026-11-19-v1",
@@ -2643,10 +2663,51 @@
       "rule_count": 265,
       "canonical_rules_sha256": "acb747b51af3f0e059f46f355cbe860ec7f16132496524d7f0739767db5c2589",
       "snapshot_file_path": "src/psl_snapshot.py",
-      "snapshot_file_sha256": "73bc83f0d8b9ef52d54b01e5178ef9d185d2b4f72a60536ca7f8597df8414c02",
+      "snapshot_file_sha256": "b0d5cb93643a1740416c591fcd0d7c0ba4dc2f044bd05378bfa990e4e5cbb555",
       "snapshot_rules_file_path": "src/psl_snapshot_rules.txt",
       "snapshot_rules_file_sha256": "45856706cbf240e0f4582c26b33df40c07da54717267815ef08477e974e11755",
-      "extraction_policy": "Independent eTLD+1 resolution from raw URL strings"
+      "extraction_policy": "Independent eTLD+1 resolution from raw URL strings",
+      "fallback_behavior": "If a parsed FQDN is neither an IPv4/IPv6 literal nor matches any 4-part, 3-part, or 2-part suffix in PUBLIC_SUFFIX_REGISTRY (265 curated multi-part rules), extract_psl_registered_domain falls back to the default single-label TLD rule ('parts[-2:]'), assuming only the rightmost DNS label is public."
+    },
+    "curated_psl_fallback_analysis": {
+      "fallback_rule": "If a parsed FQDN is neither an IPv4/IPv6 literal nor matches a 4-part, 3-part, or 2-part entry in the 265-rule curated PUBLIC_SUFFIX_REGISTRY, extract_psl_registered_domain falls back to the default single-label TLD rule ('parts[-2:]').",
+      "completeness_disclosure": "Because the frozen 265-rule snapshot is a curated subset rather than a full ~9,000+ rule Mozilla PSL mirror, any 3+-label URL whose multi-part ICANN ccTLD or private hosting suffix is absent from the 265 rules collapses to its final two DNS labels ('parts[-2:]').",
+      "legitimate_cohort_fallback_coverage": {
+        "total_urls": 650,
+        "curated_multi_part_rule_urls": 37,
+        "curated_multi_part_rule_unique_domains": 11,
+        "two_label_host_urls": 197,
+        "two_label_host_unique_domains": 70,
+        "bare_public_suffix_two_label_hits": 0,
+        "ip_literal_urls": 0,
+        "single_label_urls": 0,
+        "empty_host_urls": 0,
+        "three_plus_label_single_tld_fallback_urls": 416,
+        "three_plus_label_single_tld_fallback_unique_domains": 108,
+        "three_plus_label_fallback_pct_of_urls": 64.0,
+        "three_plus_label_fallback_max_cluster_size": 5,
+        "all_three_plus_label_fallback_domains_singleton": false
+      },
+      "phishing_cohort_fallback_coverage": {
+        "total_urls": 650,
+        "curated_multi_part_rule_urls": 6,
+        "curated_multi_part_rule_unique_domains": 6,
+        "two_label_host_urls": 273,
+        "two_label_host_unique_domains": 273,
+        "bare_public_suffix_two_label_hits": 0,
+        "ip_literal_urls": 4,
+        "single_label_urls": 0,
+        "empty_host_urls": 0,
+        "three_plus_label_single_tld_fallback_urls": 367,
+        "three_plus_label_single_tld_fallback_unique_domains": 367,
+        "three_plus_label_fallback_pct_of_urls": 56.46,
+        "three_plus_label_fallback_max_cluster_size": 1,
+        "all_three_plus_label_fallback_domains_singleton": true
+      },
+      "implications_for_counts_clusters_independence_and_bootstrap": {
+        "legitimate_cohort_effect": "37/650 URLs matched curated multi-part rules, 197/650 are 2-label hosts (0 bare public suffixes), and 416/650 URLs (across 108 unique 2-label domains) used the 3+-label 'parts[-2:]' fallback. Inspection of all 108 resolved 2-label fallback domains confirms institutional second-level entities (e.g., bcl.lu, bde.es, bnr.ro, cnb.cz, cso.ie, dst.dk, ine.pt, ksh.hu, mnb.hu, nbb.be, nsi.bg, psp.cz, sfc.hk, snb.ch, ssb.no) without cross-tenant over-collapse, while exact equivalence to a complete Mozilla PSL mirror (~9,000+ rules) is explicitly not asserted.",
+        "phishing_cohort_effect": "6/650 URLs matched curated multi-part rules, 4/650 are IPv4 literals, 273/650 are 2-label hosts (0 bare public suffixes), and 367/650 URLs (all 367 distinct resolved 2-label tails) used the 3+-label 'parts[-2:]' fallback. Because every 3+-label fallback tail in phishing has cluster size 1 (max=1), including private/ccTLD-like hosts such as supabase.co, dpdns.org, mystagingwebsite.com, xo.je, us.cc, eu.cc, ccwu.cc, and powr.io, uncaptured suffix rules could only split an already-singleton domain (still cluster size 1). Thus phishing domain count (650), max cluster size (1), and phishing cluster bootstrap CIs remain numerically unchanged on this benchmark under the curated snapshot."
+      }
     },
     "domain_counts": {
       "fully_qualified_domain_names_fqdn": {
@@ -3475,7 +3536,7 @@
     }
   },
   "audit_finding_d_statistical_inference": {
-    "timestamp_utc": "2026-11-26T17:25:21.288608+00:00",
+    "timestamp_utc": "2026-11-26T17:35:39.542873+00:00",
     "hypothesis_family_definition": {
       "family_size_m": 36,
       "description": "18 legitimate features + 18 phishing features evaluated for covariate shift against training baseline.",
@@ -4309,7 +4370,7 @@
     }
   },
   "audit_finding_e_psi_sensitivity": {
-    "timestamp_utc": "2026-11-26T17:25:21.578583+00:00",
+    "timestamp_utc": "2026-11-26T17:35:39.841126+00:00",
     "baseline_methodology": {
       "nominal_bins": 10,
       "nominal_epsilon": 0.0007692307692307692
