@@ -12,8 +12,16 @@ Resolves eTLD+1 (registered domain) and FQDN hostnames independently
 without relying on pre-existing dataset columns.
 """
 
-from typing import Optional, Set
+import hashlib
+from pathlib import Path
+from typing import Any, Dict, Optional, Set
 from urllib.parse import urlsplit
+
+PSL_SNAPSHOT_VERSION = "2026-11-19-v1"
+PSL_SNAPSHOT_SOURCE = (
+    "Curated ICANN & private multi-part public suffix registry derived from "
+    "Mozilla Public Suffix List (https://publicsuffix.org/)"
+)
 
 
 # Comprehensive registry of multi-part public suffixes across global ccTLDs and gTLDs
@@ -125,7 +133,12 @@ def extract_psl_registered_domain(url: str, custom_registry: Optional[Set[str]] 
     if len(parts) == 4 and all(p.isdigit() and 0 <= int(p) <= 255 for p in parts):
         return host
 
-    # Match public suffixes from longest (3-part) to shortest (2-part)
+    # Match public suffixes from longest (4-part) to shortest (2-part)
+    if len(parts) >= 5:
+        four_part = ".".join(parts[-4:])
+        if four_part in registry:
+            return ".".join(parts[-5:])
+
     if len(parts) >= 4:
         three_part = ".".join(parts[-3:])
         if three_part in registry:
@@ -138,3 +151,18 @@ def extract_psl_registered_domain(url: str, custom_registry: Optional[Set[str]] 
 
     # Default single-level TLD (e.g. .com, .org, .de, .net)
     return ".".join(parts[-2:])
+
+
+def get_psl_snapshot_metadata() -> Dict[str, Any]:
+    """Return versioned Public Suffix List snapshot metadata and cryptographic SHA-256 hashes."""
+    canonical_rules = "\n".join(sorted(PUBLIC_SUFFIX_REGISTRY)).encode("utf-8")
+    snapshot_file = Path(__file__).resolve()
+    return {
+        "snapshot_version": PSL_SNAPSHOT_VERSION,
+        "source": PSL_SNAPSHOT_SOURCE,
+        "rule_count": len(PUBLIC_SUFFIX_REGISTRY),
+        "canonical_rules_sha256": hashlib.sha256(canonical_rules).hexdigest(),
+        "snapshot_file_path": "src/psl_snapshot.py",
+        "snapshot_file_sha256": hashlib.sha256(snapshot_file.read_bytes()).hexdigest(),
+        "extraction_policy": "Independent eTLD+1 resolution from raw URL strings",
+    }

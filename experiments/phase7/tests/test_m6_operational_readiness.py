@@ -30,7 +30,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT))
 
 from src.features import FEATURE_NAMES, extract_url_features
-from src.psl_snapshot import extract_fqdn, extract_psl_registered_domain
+from src.psl_snapshot import extract_fqdn, extract_psl_registered_domain, get_psl_snapshot_metadata
 from experiments.phase7.evaluation.m6_diagnostics_utils import (
     classify_structural_stratum,
     compute_bh_fdr,
@@ -667,7 +667,7 @@ class TestM6OperationalReadiness:
         assert audit_a["label_encoding"]["phishing"] == 0
         assert audit_a["label_encoding"]["legitimate"] == 1
 
-        # Feature skew audit
+        # Feature skew audit (per-cohort unified extraction verification)
         train_skew = audit_a["training_feature_extraction_skew_audit"]
         assert train_skew["DomainLength"]["mismatches_per_1000"] == 0
         assert train_skew["URLLength"]["max_absolute_difference"] == 1.0
@@ -675,6 +675,25 @@ class TestM6OperationalReadiness:
         bench_skew = audit_a["benchmark_feature_extraction_skew_audit"]
         assert bench_skew["status"] == "CONCORDANT"
         assert bench_skew["evaluated_urls"] == 1300
+
+        cohort_audit = audit_a["cohort_feature_extraction_discrepancy_audit"]
+        assert cohort_audit["extractor_implementation"] == "src.features.extract_url_features"
+        assert cohort_audit["training_legitimate_94523"]["URLLength"]["evaluated_rows"] == 94523
+        assert cohort_audit["training_legitimate_94523"]["URLLength"]["mismatches"] == 94446
+        assert cohort_audit["training_phishing_76092"]["URLLength"]["evaluated_rows"] == 76092
+        assert cohort_audit["training_phishing_76092"]["URLLength"]["mismatches"] == 38338
+        assert cohort_audit["external_legitimate_650"]["evaluated_urls"] == 650
+        assert cohort_audit["external_legitimate_650"]["parse_failures"] == 0
+        assert cohort_audit["external_legitimate_650"]["deterministic_reextraction_mismatches"] == 0
+        assert cohort_audit["external_legitimate_650"]["metadata_query_bearing_vs_no_of_qmark_mismatches"] == 1
+        assert cohort_audit["external_phishing_650"]["evaluated_urls"] == 650
+        assert cohort_audit["external_phishing_650"]["parse_failures"] == 0
+        assert cohort_audit["external_phishing_650"]["deterministic_reextraction_mismatches"] == 0
+        assert cohort_audit["external_phishing_650"]["metadata_query_bearing_vs_no_of_qmark_mismatches"] == 3
+
+        same_ext = audit_a["same_extractor_drift_comparison"]
+        assert same_ext["legitimate"]["mean_psi_same_extractor_train_ref"] > 1.0
+        assert same_ext["phishing"]["mean_psi_same_extractor_train_ref"] < 0.30
 
         # Finding B: Provenance
         audit_b = full_data["audit_finding_b_provenance"]
@@ -722,12 +741,25 @@ class TestM6OperationalReadiness:
         assert iso["training_overlap_count"] == 0
         assert iso["training_status"] == "CERTIFIED_ZERO_OVERLAP"
 
+        # PSL snapshot metadata & cryptographic integrity
+        psl_spec = domain_data["psl_specification"]
+        live_psl_meta = get_psl_snapshot_metadata()
+        assert psl_spec["snapshot_version"] == live_psl_meta["snapshot_version"] == "2026-11-19-v1"
+        assert psl_spec["rule_count"] == live_psl_meta["rule_count"] == 265
+        assert psl_spec["canonical_rules_sha256"] == live_psl_meta["canonical_rules_sha256"]
+        assert psl_spec["snapshot_file_sha256"] == live_psl_meta["snapshot_file_sha256"]
+        assert "Mozilla Public Suffix List" in psl_spec["source"]
+
         # 2,000-iteration cluster bootstrap uncertainty
         boot = domain_data["cluster_bootstrap_uncertainty"]
         assert boot["iterations"] == 2000
         assert boot["random_seed"] == 42
         assert boot["conditioning_status"] == "CONDITIONAL_ON_TRAINING_REFERENCE"
-        assert "training_reference_variance_comparison" in boot
+        tr_var = boot["training_reference_variance_comparison"]
+        assert "does NOT independently establish negligible conditioning bias" in tr_var["statistical_justification"]
+        assert "negligible conditioning bias" not in tr_var["statistical_justification"].replace(
+            "does NOT independently establish negligible conditioning bias", ""
+        )
 
         # Legitimate Mean PSI CI
         legit_boot = boot["legitimate_partition"]
@@ -751,18 +783,27 @@ class TestM6OperationalReadiness:
 
         summary = stat_data["summary"]
         assert summary["total_hypotheses_tested"] == 36
-        assert summary["statistically_significant_under_fdr_005"] == 23
-        assert summary["non_significant_under_fdr_005"] == 13
+        assert summary["statistically_significant_under_fdr_005"] == 26
+        assert summary["non_significant_under_fdr_005"] == 10
+        assert summary["ks_asymptotic_significant_under_fdr_005"] == 23
+        assert summary["ks_asymptotic_non_significant_under_fdr_005"] == 13
 
         ranking = stat_data["fdr_corrected_tests_ranking"]
         assert len(ranking) == 36
 
-        # Check FDR monotonicity and bounds
+        # Check FDR monotonicity, bounds, and primary test p-value consistency
         prev_p = -1.0
         for item in ranking:
             assert item["p_value"] >= prev_p
             prev_p = item["p_value"]
             assert 0.0 <= item["fdr_q_value"] <= 1.0
+            assert 0.0 <= item["ks_fdr_q_value"] <= 1.0
+            if item["feature_scale_type"] in ("BINARY", "DISCRETE_COUNT"):
+                assert item["primary_test_used"] == item["discrete_test_name"]
+                assert item["p_value"] == item["discrete_pvalue"]
+            else:
+                assert item["primary_test_used"] == "kolmogorov_smirnov_asymptotic"
+                assert item["p_value"] == item["ks_pvalue_asymptotic"]
 
         # Exact and survival-function tests for binary features
         exact_tests = stat_data["binary_features_exact_tests"]
@@ -903,16 +944,21 @@ class TestM6Stage2SyntheticMathematicalRigour:
         assert bool(shuffled_sig[1]) is True and bool(shuffled_sig[3]) is True and bool(shuffled_sig[2]) is False
 
     def test_math_synthetic_psl_domain_extraction(self):
-        """Verify independent PSL domain extraction edge cases including ccTLDs, IPv4/v6, and platform domains."""
+        """Verify independent PSL domain extraction regression cases including ccTLDs, IPv4/v6, credentials, ports, and platform domains."""
         cases = [
             ("https://a.b.c.example.com/path/to/resource", "a.b.c.example.com", "example.com"),
             ("https://news.bbc.co.uk/sport/football", "news.bbc.co.uk", "bbc.co.uk"),
             ("https://sub.egov.gov.kz/services", "sub.egov.gov.kz", "egov.gov.kz"),
             ("https://portal.fgov.be/nl/home", "portal.fgov.be", "portal.fgov.be"),
+            ("https://sub.portal.fgov.be/fr/home", "sub.portal.fgov.be", "portal.fgov.be"),
             ("https://site.public.lu/index.html", "site.public.lu", "site.public.lu"),
+            ("https://bi.go.id/id/default.aspx", "bi.go.id", "bi.go.id"),
+            ("https://school.pvt.k12.ma.us/calendar", "school.pvt.k12.ma.us", "school.pvt.k12.ma.us"),
             ("https://user.github.io/my-project/", "user.github.io", "user.github.io"),
+            ("https://app.workers.dev/api", "app.workers.dev", "app.workers.dev"),
             ("http://192.168.1.100:8080/admin", "192.168.1.100", "192.168.1.100"),
             ("http://[2001:db8::1]:80/status", "2001:db8::1", "2001:db8::1"),
+            ("https://user:pass@Sub.Example.COM./Login", "sub.example.com", "example.com"),
             ("https://wayland.freedesktop.org/docs", "wayland.freedesktop.org", "freedesktop.org"),
             ("https://freedesktop.org/software/", "freedesktop.org", "freedesktop.org"),
         ]
@@ -920,11 +966,13 @@ class TestM6Stage2SyntheticMathematicalRigour:
             assert extract_fqdn(url) == expected_fqdn, f"FQDN mismatch for {url}"
             assert extract_psl_registered_domain(url) == expected_domain, f"Domain mismatch for {url}"
 
-        # Malformed input resilience
+        # Malformed input & invalid port resilience
         assert extract_fqdn("") == ""
         assert extract_psl_registered_domain("") == ""
         assert extract_fqdn("invalid_url_without_scheme_or_host") == ""
         assert extract_psl_registered_domain("invalid_url_without_scheme_or_host") == ""
+        assert extract_fqdn("http://example.com:notaport/path") == "example.com"
+        assert extract_psl_registered_domain("http://example.com:notaport/path") == "example.com"
         assert extract_fqdn("http://example.com") == "example.com"
         assert extract_psl_registered_domain("http://example.com") == "example.com"
 

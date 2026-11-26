@@ -1,9 +1,13 @@
 {
-  "timestamp_utc": "2026-11-19T17:58:41.114814+00:00",
+  "timestamp_utc": "2026-11-26T17:15:33.814181+00:00",
   "methodology": "Independent Public Suffix List (PSL) snapshot extraction with 2,000-iteration cluster bootstrap",
   "psl_specification": {
     "snapshot_version": "2026-11-19-v1",
-    "source": "Mozilla Public Suffix List Registry (src.psl_snapshot)",
+    "source": "Curated ICANN & private multi-part public suffix registry derived from Mozilla Public Suffix List (https://publicsuffix.org/)",
+    "rule_count": 265,
+    "canonical_rules_sha256": "acb747b51af3f0e059f46f355cbe860ec7f16132496524d7f0739767db5c2589",
+    "snapshot_file_path": "src/psl_snapshot.py",
+    "snapshot_file_sha256": "ce7434eb81474f2109eace0ec093c2bd8e9f935db67189aeea9de9bf8d73c47f",
     "extraction_policy": "Independent eTLD+1 resolution from raw URL strings"
   },
   "domain_counts": {
@@ -60,7 +64,7 @@
       "training_reference_resampling_std": 0.020131571637168603,
       "external_evaluation_bootstrap_std": 0.7373603273544485,
       "ratio_external_to_training_std": 36.62706224053922,
-      "statistical_justification": "Because N_train (94,523) is ~145x larger than N_ext (650), training reference sampling variance contributes negligibly (std=0.02 vs external std=0.75). External cluster uncertainty dominates total estimator variance by >35x in standard deviation (>1,200x in variance)."
+      "statistical_justification": "Because N_train (94,523) is ~145x larger than N_ext (650), training reference sampling variance contributes a small fraction of estimator dispersion (training bootstrap std=0.0201 vs external cluster bootstrap std=0.7374, >36x smaller in std and >1,200x smaller in variance). However, this low resampling standard deviation reflects small marginal sampling variance around the realized D_train sample and does NOT independently establish negligible conditioning bias: holding D_train fixed fixes empirical quantile bin boundaries and reference bin weights, and variance around D_train does not measure systematic cutpoint realization shifts, nonlinear plug-in bias, or corpus selection artifacts. All confidence intervals are strictly conditional on the frozen training realization D_train."
     },
     "legitimate_partition": {
       "num_iterations": 2000,

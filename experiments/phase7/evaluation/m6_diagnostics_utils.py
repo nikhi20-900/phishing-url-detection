@@ -331,34 +331,67 @@ def compute_discrete_association_test(
     feature_name: str,
 ) -> Dict[str, Any]:
     """
-    Perform discrete-appropriate statistical tests for features with heavy ties.
-    For binary features: invokes compute_two_proportion_test (Fisher exact + z-test).
-    For discrete count features: performs Mann-Whitney U test with exact tie handling.
+    Perform scale-appropriate statistical hypothesis tests across the 18 features:
+    - Binary features (3): compute_two_proportion_test (Fisher's exact for sparse cells < 10, else pooled z-test via norm.sf).
+    - Discrete count features (11): tie-corrected Mann-Whitney U test (scipy.stats.mannwhitneyu).
+    - Continuous ratio features (4): asymptotic two-sample KS test as primary, plus tie-corrected Mann-Whitney U as sensitivity check.
     """
     ref = np.asarray(ref_series, dtype=float)
     eval_d = np.asarray(eval_series, dtype=float)
 
     binary_features = {"IsDomainIP", "HasObfuscation", "IsHTTPS"}
+    continuous_ratio_features = {"ObfuscationRatio", "LetterRatioInURL", "DegitRatioInURL", "SpacialCharRatioInURL"}
+
     if feature_name in binary_features:
         k1 = int(np.sum(ref >= 0.5))
         n1 = len(ref)
         k2 = int(np.sum(eval_d >= 0.5))
         n2 = len(eval_d)
         res = compute_two_proportion_test(k1, n1, k2, n2)
+        p_val = float(res["p_value"])
         return {
             "feature_name": feature_name,
             "feature_type": "BINARY",
             "test_name": res["method_used"],
             "statistic": res["z_statistic"] if "z_test" in res["method_used"] else res["fisher_exact_statistic"],
-            "p_value": res["p_value"],
+            "p_value": p_val,
+            "is_underflow_capped": bool(p_val <= 1e-300),
             "is_exact_or_tie_corrected": True,
             "details": res,
+        }
+    elif feature_name in continuous_ratio_features:
+        ks_res = stats.ks_2samp(ref, eval_d, method="auto")
+        ks_p = float(ks_res.pvalue)
+        ks_capped = bool(ks_p == 0.0 or ks_p < 1e-300)
+        if ks_capped:
+            ks_p = 1e-300
+        mwu_res = stats.mannwhitneyu(ref, eval_d, alternative="two-sided")
+        mwu_p = float(mwu_res.pvalue)
+        mwu_capped = bool(mwu_p == 0.0 or mwu_p < 1e-300)
+        if mwu_capped:
+            mwu_p = 1e-300
+        return {
+            "feature_name": feature_name,
+            "feature_type": "CONTINUOUS_RATIO",
+            "test_name": "kolmogorov_smirnov_asymptotic",
+            "statistic": float(ks_res.statistic),
+            "p_value": ks_p,
+            "is_underflow_capped": ks_capped,
+            "is_exact_or_tie_corrected": False,
+            "details": {
+                "ks_statistic_d": float(ks_res.statistic),
+                "ks_pvalue_asymptotic": ks_p,
+                "supplementary_mwu_statistic": float(mwu_res.statistic),
+                "supplementary_mwu_pvalue_tie_corrected": mwu_p,
+                "supplementary_mwu_underflow_capped": mwu_capped,
+            },
         }
     else:
         # Discrete count features with heavy ties (e.g. NoOfQMarkInURL, NoOfEqualsInURL, NoOfSubDomain)
         mwu_res = stats.mannwhitneyu(ref, eval_d, alternative="two-sided")
         p_val = float(mwu_res.pvalue)
-        if p_val == 0.0 or p_val < 1e-300:
+        capped = bool(p_val == 0.0 or p_val < 1e-300)
+        if capped:
             p_val = 1e-300
         return {
             "feature_name": feature_name,
@@ -366,6 +399,7 @@ def compute_discrete_association_test(
             "test_name": "mann_whitney_u_tie_corrected",
             "statistic": float(mwu_res.statistic),
             "p_value": p_val,
+            "is_underflow_capped": capped,
             "is_exact_or_tie_corrected": True,
             "details": {
                 "u_statistic": float(mwu_res.statistic),
