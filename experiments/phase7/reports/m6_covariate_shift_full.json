@@ -3,8 +3,8 @@
     "stage": "STAGE_2_CLASS_SEPARATED_COVARIATE_SHIFT",
     "milestone": "Phase 7 \u2014 M6",
     "analysis_type": "Class-Separated Distribution Drift & Covariate Shift Scorecard (Remediation & Audit)",
-    "created_at_utc": "2026-11-26T17:15:34.140404+00:00",
-    "execution_duration_seconds": 7.2097649574279785,
+    "created_at_utc": "2026-11-26T17:25:21.585187+00:00",
+    "execution_duration_seconds": 7.269043922424316,
     "governance_status": "ZERO_RETRAINING_MODEL_IMMUTABILITY_PRESERVED",
     "models": {
       "e0_sha256": "95f09ddc7bda88bad29cf8329a5ee83f74079da24d4e916427e95524d02f39bb",
@@ -1578,7 +1578,7 @@
       "phishing": 0,
       "legitimate": 1
     },
-    "reference_ground_truth_justification": "The frozen production model E0 and experimental candidate E4 were trained and evaluated on the authoritative feature columns of train.csv. The tree decision paths and split thresholds were learned directly from these numerical columns. Utilizing the precomputed training feature columns as the primary reference distribution reflects the true learned decision geometry; same-extractor drift comparison is additionally reported to isolate PhiUSIIL precomputed-column artifacts.",
+    "reference_ground_truth_justification": "Candidate model E4 was trained directly on the hybrid feature columns of train.csv (170,538 precomputed PhiUSIIL rows + 77 extract_url_features benign augmentation rows), whereas production control E0 was trained exclusively on extract_url_features. Both drift estimands are preserved and separated explicitly: (1) precomputed-training-reference drift (E4 model-input drift) and (2) same-extractor drift (E0 model-input / pure URL drift).",
     "training_feature_extraction_skew_audit": {
       "URLLength": {
         "mismatches_per_1000": 780,
@@ -2492,6 +2492,106 @@
           }
         }
       }
+    },
+    "training_serving_compatibility_investigation": {
+      "deployed_inference_path": {
+        "entrypoints": [
+          "app/main.py",
+          "src/cli.py",
+          "src/predict.py:analyze_url"
+        ],
+        "feature_extractor": "src.features.extract_url_features -> src.features.extract_features_dataframe",
+        "preprocessing_or_scaling": "None (18 extracted features passed directly to model.predict_proba(features_df))",
+        "external_evaluation_path": "evaluate_m5_external.py, evaluate_m5_1_confirmatory.py, M6 Stage 1/2 all invoke src.features.extract_url_features"
+      },
+      "model_training_feature_origins": {
+        "E0_production_control": {
+          "training_script": "src/train.py:train_and_save_model",
+          "feature_source": "100% dynamically extracted via src.features.extract_url_features(u)",
+          "training_serving_skew_status": "ZERO_TRAINING_SERVING_EXTRACTOR_SKEW",
+          "authoritative_drift_estimand": "same_extractor_drift_comparison (Mean PSI: 1.3429 legit, 0.1829 phish)"
+        },
+        "E4_candidate_model": {
+          "training_script": "experiments/phase7/training/build_dataset.py + train_random_forest.py",
+          "feature_source": "Hybrid train.csv[FEATURE_NAMES]: 170538 PhiUSIIL precomputed CSV rows (94446 legit + 76092 phish) + 77 augmented benign rows extracted via src.features.extract_url_features",
+          "augmented_benign_mismatches_against_extractor": 0,
+          "training_serving_skew_status": "ACTIVE_HYBRID_TRAINING_SERVING_SKEW",
+          "authoritative_drift_estimand": "precomputed_training_reference_drift (Mean PSI: 1.3280 legit, 0.1877 phish)"
+        }
+      },
+      "upstream_phiusiil_root_causes": {
+        "1_last_character_truncation": {
+          "affected_features": [
+            "URLLength",
+            "NoOfLettersInURL",
+            "NoOfDegitsInURL",
+            "NoOfEqualsInURL",
+            "NoOfQMarkInURL",
+            "NoOfOtherSpecialCharsInURL"
+          ],
+          "legitimate_phiusiil_truncated_count": 94446,
+          "legitimate_phiusiil_total": 94446,
+          "phishing_phiusiil_truncated_count": 38337,
+          "phishing_phiusiil_untruncated_count": 37754,
+          "phishing_phiusiil_utf8_mojibake_plus4_count": 1,
+          "phishing_phiusiil_total": 76092,
+          "mechanism": "Upstream PhiUSIIL generator omitted the trailing 1 character (u[:-1]) on 94,446/94,446 (100.0%) PhiUSIIL legit URLs and 38,337/76,092 (50.38%) PhiUSIIL phish URLs (100% verified by re-extracting on u[:-1])."
+        },
+        "2_ampersand_percent_character_swap": {
+          "affected_features": [
+            "NoOfAmpersandInURL",
+            "NoOfOtherSpecialCharsInURL"
+          ],
+          "phishing_precomputed_equals_percent_count": 76092,
+          "legitimate_precomputed_equals_percent_count": 94446,
+          "mechanism": "Upstream PhiUSIIL populated NoOfAmpersandInURL with count('%') instead of count('&') across 76,092/76,092 (100.00%) PhiUSIIL phish and 94,446/94,446 (100.00%) PhiUSIIL legit rows, shifting literal '&' chars into NoOfOtherSpecialCharsInURL."
+        },
+        "3_unanchored_scheme_and_www_stripping": {
+          "affected_features": [
+            "NoOfLettersInURL",
+            "LetterRatioInURL"
+          ],
+          "mechanism": "Upstream PhiUSIIL stripped embedded 'http://', 'https://', and 'www.' substrings inside paths/query strings (causing +3/+4/+5/+10 letter diffs in open-redirect URLs) whereas extract_url_features anchors stripping strictly to the URL prefix (^https?://, ^www\\.)."
+        },
+        "4_https_substring_check": {
+          "affected_features": [
+            "IsHTTPS"
+          ],
+          "phishing_http_with_https_substring_count": 341,
+          "mechanism": "Upstream PhiUSIIL checked substring 'https' in url, labeling 341 http:// phishing URLs containing 'https' in query strings as IsHTTPS=1; extract_url_features enforces parsed.scheme == 'https'."
+        },
+        "5_obfuscation_case_sensitivity": {
+          "affected_features": [
+            "HasObfuscation",
+            "NoOfObfuscatedChar",
+            "ObfuscationRatio"
+          ],
+          "phishing_lowercase_hex_missed_count": 315,
+          "mechanism": "Upstream PhiUSIIL missed all 315 phishing URLs containing lowercase hex escapes (%[a-f0-9]{2}), matching case-insensitively (%[0-9a-fA-F]{2}) only in extract_url_features."
+        },
+        "6_ip_subdomain_regex_check": {
+          "affected_features": [
+            "IsDomainIP"
+          ],
+          "phishing_ip_subdomain_false_positives_in_phiusiil": 30,
+          "mechanism": "Upstream PhiUSIIL flagged 30 subdomain-embedded dotted quads (e.g. http://64.47.167.72.host.secureserver.net/) as IsDomainIP=1; extract_url_features validates strict host IP using ipaddress.ip_address(hostname)."
+        },
+        "7_port_and_userinfo_in_netloc": {
+          "affected_features": [
+            "DomainLength",
+            "TLDLength",
+            "NoOfSubDomain"
+          ],
+          "phishing_domain_length_mismatches": 25,
+          "phishing_tld_length_mismatches": 19,
+          "phishing_subdomain_mismatches": 4,
+          "mechanism": "Upstream PhiUSIIL measured raw netloc strings including ':port' (e.g. :443, :8087) and 'user:pass@' credentials; extract_url_features uses RFC-compliant urlsplit(url).hostname."
+        }
+      },
+      "two_estimands_separation": {
+        "estimand_1_model_input_drift_e4": "Precomputed-training-reference drift (train.csv[FEATURE_NAMES] vs external extract_url_features: Legit Mean PSI = 1.3280, Phish Mean PSI = 0.1877) measures the total input shift seen by frozen model E4 (combining external domain evolution + E4's upstream PhiUSIIL extractor skew).",
+        "estimand_2_same_extractor_drift_e0": "Same-extractor drift (extract_url_features(train) vs extract_url_features(external): Legit Mean PSI = 1.3429, Phish Mean PSI = 0.1829) isolates pure URL structural divergence under uniform RFC feature extraction and serves as the exact model-input drift estimand for frozen model E0."
+      }
     }
   },
   "audit_finding_b_provenance": {
@@ -2533,15 +2633,19 @@
     }
   },
   "audit_finding_c_domain_clustering": {
-    "timestamp_utc": "2026-11-26T17:15:33.814181+00:00",
+    "timestamp_utc": "2026-11-26T17:25:21.264678+00:00",
     "methodology": "Independent Public Suffix List (PSL) snapshot extraction with 2,000-iteration cluster bootstrap",
     "psl_specification": {
       "snapshot_version": "2026-11-19-v1",
-      "source": "Curated ICANN & private multi-part public suffix registry derived from Mozilla Public Suffix List (https://publicsuffix.org/)",
+      "source": "Curated subset of 265 ICANN & private multi-part public suffix rules derived from Mozilla Public Suffix List (https://publicsuffix.org/list/public_suffix_list.dat)",
+      "completeness_scope": "CURATED_SUBSET_OF_MOZILLA_PSL",
+      "completeness_note": "This artifact preserves a frozen curated subset of 265 multi-part public suffixes covering ICANN ccTLD second-level domains and major multi-tenant hosting platforms. It is NOT equivalent to a complete mirror of the full Mozilla Public Suffix List (~9,000+ rules).",
       "rule_count": 265,
       "canonical_rules_sha256": "acb747b51af3f0e059f46f355cbe860ec7f16132496524d7f0739767db5c2589",
       "snapshot_file_path": "src/psl_snapshot.py",
-      "snapshot_file_sha256": "ce7434eb81474f2109eace0ec093c2bd8e9f935db67189aeea9de9bf8d73c47f",
+      "snapshot_file_sha256": "73bc83f0d8b9ef52d54b01e5178ef9d185d2b4f72a60536ca7f8597df8414c02",
+      "snapshot_rules_file_path": "src/psl_snapshot_rules.txt",
+      "snapshot_rules_file_sha256": "45856706cbf240e0f4582c26b33df40c07da54717267815ef08477e974e11755",
       "extraction_policy": "Independent eTLD+1 resolution from raw URL strings"
     },
     "domain_counts": {
@@ -3371,12 +3475,13 @@
     }
   },
   "audit_finding_d_statistical_inference": {
-    "timestamp_utc": "2026-11-26T17:15:33.838570+00:00",
+    "timestamp_utc": "2026-11-26T17:25:21.288608+00:00",
     "hypothesis_family_definition": {
       "family_size_m": 36,
       "description": "18 legitimate features + 18 phishing features evaluated for covariate shift against training baseline.",
       "multiple_testing_correction": "Benjamini-Hochberg (BH) False Discovery Rate (FDR) control at alpha = 0.05",
-      "zero_underflow_prevention": "p-values below IEEE-754 double float underflow are serialized as 1e-300 rather than 0.0"
+      "zero_underflow_prevention": "p-values below IEEE-754 double float underflow are serialized as 1e-300 rather than 0.0",
+      "undefined_or_degenerate_statistic_policy": "For zero-variance invariant binary features (rows 35-36: legitimate IsDomainIP 0/94523 vs 0/650 and legitimate IsHTTPS 94523/94523 vs 650/650), the Fisher exact odds ratio is mathematically undefined (0/0 -> NaN), and scipy.stats.fisher_exact defines the two-sided p-value as 1.0 (zero evidence against H0). Both hypotheses remain at ranks 35-36 within the full m=36 family, yielding BH-adjusted q = 1.0000 (non-significant) while preserving conservative m=36 multiplicity control across the 34 testable hypotheses."
     },
     "summary": {
       "total_hypotheses_tested": 36,
@@ -4204,7 +4309,7 @@
     }
   },
   "audit_finding_e_psi_sensitivity": {
-    "timestamp_utc": "2026-11-26T17:15:34.133794+00:00",
+    "timestamp_utc": "2026-11-26T17:25:21.578583+00:00",
     "baseline_methodology": {
       "nominal_bins": 10,
       "nominal_epsilon": 0.0007692307692307692

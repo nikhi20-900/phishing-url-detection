@@ -695,6 +695,20 @@ class TestM6OperationalReadiness:
         assert same_ext["legitimate"]["mean_psi_same_extractor_train_ref"] > 1.0
         assert same_ext["phishing"]["mean_psi_same_extractor_train_ref"] < 0.30
 
+        # Training-serving compatibility & upstream PhiUSIIL root-cause checks
+        ts_inv = audit_a["training_serving_compatibility_investigation"]
+        assert ts_inv["model_training_feature_origins"]["E0_production_control"]["training_serving_skew_status"] == "ZERO_TRAINING_SERVING_EXTRACTOR_SKEW"
+        assert ts_inv["model_training_feature_origins"]["E4_candidate_model"]["training_serving_skew_status"] == "ACTIVE_HYBRID_TRAINING_SERVING_SKEW"
+        assert ts_inv["model_training_feature_origins"]["E4_candidate_model"]["augmented_benign_mismatches_against_extractor"] == 0
+        rc = ts_inv["upstream_phiusiil_root_causes"]
+        assert rc["1_last_character_truncation"]["legitimate_phiusiil_truncated_count"] == 94446
+        assert rc["1_last_character_truncation"]["phishing_phiusiil_truncated_count"] == 38337
+        assert rc["2_ampersand_percent_character_swap"]["phishing_precomputed_equals_percent_count"] == 76092
+        assert rc["2_ampersand_percent_character_swap"]["legitimate_precomputed_equals_percent_count"] == 94446
+        assert rc["4_https_substring_check"]["phishing_http_with_https_substring_count"] == 341
+        assert rc["5_obfuscation_case_sensitivity"]["phishing_lowercase_hex_missed_count"] == 315
+        assert rc["6_ip_subdomain_regex_check"]["phishing_ip_subdomain_false_positives_in_phiusiil"] == 30
+
         # Finding B: Provenance
         audit_b = full_data["audit_finding_b_provenance"]
         assert audit_b["status"] == "PASS"
@@ -745,9 +759,12 @@ class TestM6OperationalReadiness:
         psl_spec = domain_data["psl_specification"]
         live_psl_meta = get_psl_snapshot_metadata()
         assert psl_spec["snapshot_version"] == live_psl_meta["snapshot_version"] == "2026-11-19-v1"
+        assert psl_spec["completeness_scope"] == "CURATED_SUBSET_OF_MOZILLA_PSL"
         assert psl_spec["rule_count"] == live_psl_meta["rule_count"] == 265
         assert psl_spec["canonical_rules_sha256"] == live_psl_meta["canonical_rules_sha256"]
         assert psl_spec["snapshot_file_sha256"] == live_psl_meta["snapshot_file_sha256"]
+        assert psl_spec["snapshot_rules_file_sha256"] == live_psl_meta["snapshot_rules_file_sha256"]
+        assert (REPO_ROOT / psl_spec["snapshot_rules_file_path"]).exists()
         assert "Mozilla Public Suffix List" in psl_spec["source"]
 
         # 2,000-iteration cluster bootstrap uncertainty
@@ -804,6 +821,12 @@ class TestM6OperationalReadiness:
             else:
                 assert item["primary_test_used"] == "kolmogorov_smirnov_asymptotic"
                 assert item["p_value"] == item["ks_pvalue_asymptotic"]
+
+        assert "undefined_or_degenerate_statistic_policy" in stat_data["hypothesis_family_definition"]
+        for row in ranking[-2:]:
+            assert row["p_value"] == 1.0
+            assert row["fdr_q_value"] == 1.0
+            assert row["significant_fdr_005"] is False
 
         # Exact and survival-function tests for binary features
         exact_tests = stat_data["binary_features_exact_tests"]

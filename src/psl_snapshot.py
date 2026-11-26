@@ -19,9 +19,10 @@ from urllib.parse import urlsplit
 
 PSL_SNAPSHOT_VERSION = "2026-11-19-v1"
 PSL_SNAPSHOT_SOURCE = (
-    "Curated ICANN & private multi-part public suffix registry derived from "
-    "Mozilla Public Suffix List (https://publicsuffix.org/)"
+    "Curated subset of 265 ICANN & private multi-part public suffix rules derived from "
+    "Mozilla Public Suffix List (https://publicsuffix.org/list/public_suffix_list.dat)"
 )
+PSL_COMPLETENESS_SCOPE = "CURATED_SUBSET_OF_MOZILLA_PSL"
 
 
 # Comprehensive registry of multi-part public suffixes across global ccTLDs and gTLDs
@@ -154,15 +155,25 @@ def extract_psl_registered_domain(url: str, custom_registry: Optional[Set[str]] 
 
 
 def get_psl_snapshot_metadata() -> Dict[str, Any]:
-    """Return versioned Public Suffix List snapshot metadata and cryptographic SHA-256 hashes."""
+    """Return versioned Public Suffix List curated subset metadata and cryptographic SHA-256 hashes."""
     canonical_rules = "\n".join(sorted(PUBLIC_SUFFIX_REGISTRY)).encode("utf-8")
     snapshot_file = Path(__file__).resolve()
+    rules_file = snapshot_file.parent / "psl_snapshot_rules.txt"
+    rules_file_sha = hashlib.sha256(rules_file.read_bytes()).hexdigest() if rules_file.exists() else "MISSING"
     return {
         "snapshot_version": PSL_SNAPSHOT_VERSION,
         "source": PSL_SNAPSHOT_SOURCE,
+        "completeness_scope": PSL_COMPLETENESS_SCOPE,
+        "completeness_note": (
+            "This artifact preserves a frozen curated subset of 265 multi-part public suffixes covering ICANN "
+            "ccTLD second-level domains and major multi-tenant hosting platforms. It is NOT equivalent to a "
+            "complete mirror of the full Mozilla Public Suffix List (~9,000+ rules)."
+        ),
         "rule_count": len(PUBLIC_SUFFIX_REGISTRY),
         "canonical_rules_sha256": hashlib.sha256(canonical_rules).hexdigest(),
         "snapshot_file_path": "src/psl_snapshot.py",
         "snapshot_file_sha256": hashlib.sha256(snapshot_file.read_bytes()).hexdigest(),
+        "snapshot_rules_file_path": "src/psl_snapshot_rules.txt",
+        "snapshot_rules_file_sha256": rules_file_sha,
         "extraction_policy": "Independent eTLD+1 resolution from raw URL strings",
     }

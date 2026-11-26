@@ -1,13 +1,17 @@
 {
-  "timestamp_utc": "2026-11-26T17:15:33.814181+00:00",
+  "timestamp_utc": "2026-11-26T17:25:21.264678+00:00",
   "methodology": "Independent Public Suffix List (PSL) snapshot extraction with 2,000-iteration cluster bootstrap",
   "psl_specification": {
     "snapshot_version": "2026-11-19-v1",
-    "source": "Curated ICANN & private multi-part public suffix registry derived from Mozilla Public Suffix List (https://publicsuffix.org/)",
+    "source": "Curated subset of 265 ICANN & private multi-part public suffix rules derived from Mozilla Public Suffix List (https://publicsuffix.org/list/public_suffix_list.dat)",
+    "completeness_scope": "CURATED_SUBSET_OF_MOZILLA_PSL",
+    "completeness_note": "This artifact preserves a frozen curated subset of 265 multi-part public suffixes covering ICANN ccTLD second-level domains and major multi-tenant hosting platforms. It is NOT equivalent to a complete mirror of the full Mozilla Public Suffix List (~9,000+ rules).",
     "rule_count": 265,
     "canonical_rules_sha256": "acb747b51af3f0e059f46f355cbe860ec7f16132496524d7f0739767db5c2589",
     "snapshot_file_path": "src/psl_snapshot.py",
-    "snapshot_file_sha256": "ce7434eb81474f2109eace0ec093c2bd8e9f935db67189aeea9de9bf8d73c47f",
+    "snapshot_file_sha256": "73bc83f0d8b9ef52d54b01e5178ef9d185d2b4f72a60536ca7f8597df8414c02",
+    "snapshot_rules_file_path": "src/psl_snapshot_rules.txt",
+    "snapshot_rules_file_sha256": "45856706cbf240e0f4582c26b33df40c07da54717267815ef08477e974e11755",
     "extraction_policy": "Independent eTLD+1 resolution from raw URL strings"
   },
   "domain_counts": {

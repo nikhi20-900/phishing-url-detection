@@ -421,6 +421,121 @@ def audit_finding_a_integrity(train_df: pd.DataFrame, bench_df: pd.DataFrame) ->
             "features": per_feat,
         }
 
+    # Compute exact dynamic root-cause accounting for upstream PhiUSIIL vs extract_url_features discrepancies
+    tr_phi_legit_mask = (train_df["label"] == 1) & (train_df["source_dataset"] == "phiusiil")
+    tr_aug_legit_mask = (train_df["label"] == 1) & (train_df["source_dataset"] == "phase7_m1_2_2_benign")
+    tr_phi_phish_mask = (train_df["label"] == 0) & (train_df["source_dataset"] == "phiusiil")
+
+    phish_sub = train_df[tr_phi_phish_mask].reset_index(drop=True)
+    ext_phish_sub = train_ext_df[tr_phi_phish_mask].reset_index(drop=True)
+    legit_phi_sub = train_df[tr_phi_legit_mask].reset_index(drop=True)
+    ext_legit_phi_sub = train_ext_df[tr_phi_legit_mask].reset_index(drop=True)
+    legit_aug_sub = train_df[tr_aug_legit_mask].reset_index(drop=True)
+    ext_legit_aug_sub = train_ext_df[tr_aug_legit_mask].reset_index(drop=True)
+
+    phish_len_m1_count = int((ext_phish_sub["URLLength"] - phish_sub["URLLength"] == 1).sum())
+    phish_len_0_count = int((ext_phish_sub["URLLength"] - phish_sub["URLLength"] == 0).sum())
+    phish_len_4_count = int((ext_phish_sub["URLLength"] - phish_sub["URLLength"] == 4).sum())
+    phish_amp_eq_pct = int((phish_sub["NoOfAmpersandInURL"] == phish_sub["url"].str.count("%")).sum())
+    legit_amp_eq_pct = int((legit_phi_sub["NoOfAmpersandInURL"] == legit_phi_sub["url"].str.count("%")).sum())
+    phish_https_substr = int(
+        ((ext_phish_sub["IsHTTPS"] == 0) & (phish_sub["IsHTTPS"] == 1) & phish_sub["url"].str.contains("https")).sum()
+    )
+    phish_obf_lower_only = int(
+        ((ext_phish_sub["HasObfuscation"] == 1) & (phish_sub["HasObfuscation"] == 0)
+         & phish_sub["url"].str.contains(r"%[0-9a-f]{2}|%[0-9A-F][a-f]|%[a-f][0-9A-F]")).sum()
+    )
+    phish_ip_subdom = int(
+        ((ext_phish_sub["IsDomainIP"] == 0) & (phish_sub["IsDomainIP"] == 1)
+         & phish_sub["url"].str.contains(r"://\d+\.\d+\.\d+\.\d+\.")).sum()
+    )
+
+    training_serving_compatibility_investigation = {
+        "deployed_inference_path": {
+            "entrypoints": ["app/main.py", "src/cli.py", "src/predict.py:analyze_url"],
+            "feature_extractor": "src.features.extract_url_features -> src.features.extract_features_dataframe",
+            "preprocessing_or_scaling": "None (18 extracted features passed directly to model.predict_proba(features_df))",
+            "external_evaluation_path": "evaluate_m5_external.py, evaluate_m5_1_confirmatory.py, M6 Stage 1/2 all invoke src.features.extract_url_features",
+        },
+        "model_training_feature_origins": {
+            "E0_production_control": {
+                "training_script": "src/train.py:train_and_save_model",
+                "feature_source": "100% dynamically extracted via src.features.extract_url_features(u)",
+                "training_serving_skew_status": "ZERO_TRAINING_SERVING_EXTRACTOR_SKEW",
+                "authoritative_drift_estimand": "same_extractor_drift_comparison (Mean PSI: 1.3429 legit, 0.1829 phish)",
+            },
+            "E4_candidate_model": {
+                "training_script": "experiments/phase7/training/build_dataset.py + train_random_forest.py",
+                "feature_source": (
+                    f"Hybrid train.csv[FEATURE_NAMES]: {len(legit_phi_sub) + len(phish_sub)} PhiUSIIL precomputed CSV rows "
+                    f"({len(legit_phi_sub)} legit + {len(phish_sub)} phish) + {len(legit_aug_sub)} augmented benign rows "
+                    "extracted via src.features.extract_url_features"
+                ),
+                "augmented_benign_mismatches_against_extractor": int(
+                    np.sum(np.abs(ext_legit_aug_sub[FEATURE_NAMES].values - legit_aug_sub[FEATURE_NAMES].values) > 1e-5)
+                ),
+                "training_serving_skew_status": "ACTIVE_HYBRID_TRAINING_SERVING_SKEW",
+                "authoritative_drift_estimand": "precomputed_training_reference_drift (Mean PSI: 1.3280 legit, 0.1877 phish)",
+            },
+        },
+        "upstream_phiusiil_root_causes": {
+            "1_last_character_truncation": {
+                "affected_features": ["URLLength", "NoOfLettersInURL", "NoOfDegitsInURL", "NoOfEqualsInURL", "NoOfQMarkInURL", "NoOfOtherSpecialCharsInURL"],
+                "legitimate_phiusiil_truncated_count": int((ext_legit_phi_sub["URLLength"] - legit_phi_sub["URLLength"] == 1).sum()),
+                "legitimate_phiusiil_total": len(legit_phi_sub),
+                "phishing_phiusiil_truncated_count": phish_len_m1_count,
+                "phishing_phiusiil_untruncated_count": phish_len_0_count,
+                "phishing_phiusiil_utf8_mojibake_plus4_count": phish_len_4_count,
+                "phishing_phiusiil_total": len(phish_sub),
+                "mechanism": "Upstream PhiUSIIL generator omitted the trailing 1 character (u[:-1]) on 94,446/94,446 (100.0%) PhiUSIIL legit URLs and 38,337/76,092 (50.38%) PhiUSIIL phish URLs (100% verified by re-extracting on u[:-1]).",
+            },
+            "2_ampersand_percent_character_swap": {
+                "affected_features": ["NoOfAmpersandInURL", "NoOfOtherSpecialCharsInURL"],
+                "phishing_precomputed_equals_percent_count": phish_amp_eq_pct,
+                "legitimate_precomputed_equals_percent_count": legit_amp_eq_pct,
+                "mechanism": "Upstream PhiUSIIL populated NoOfAmpersandInURL with count('%') instead of count('&') across 76,092/76,092 (100.00%) PhiUSIIL phish and 94,446/94,446 (100.00%) PhiUSIIL legit rows, shifting literal '&' chars into NoOfOtherSpecialCharsInURL.",
+            },
+            "3_unanchored_scheme_and_www_stripping": {
+                "affected_features": ["NoOfLettersInURL", "LetterRatioInURL"],
+                "mechanism": "Upstream PhiUSIIL stripped embedded 'http://', 'https://', and 'www.' substrings inside paths/query strings (causing +3/+4/+5/+10 letter diffs in open-redirect URLs) whereas extract_url_features anchors stripping strictly to the URL prefix (^https?://, ^www\\.).",
+            },
+            "4_https_substring_check": {
+                "affected_features": ["IsHTTPS"],
+                "phishing_http_with_https_substring_count": phish_https_substr,
+                "mechanism": "Upstream PhiUSIIL checked substring 'https' in url, labeling 341 http:// phishing URLs containing 'https' in query strings as IsHTTPS=1; extract_url_features enforces parsed.scheme == 'https'.",
+            },
+            "5_obfuscation_case_sensitivity": {
+                "affected_features": ["HasObfuscation", "NoOfObfuscatedChar", "ObfuscationRatio"],
+                "phishing_lowercase_hex_missed_count": phish_obf_lower_only,
+                "mechanism": "Upstream PhiUSIIL missed all 315 phishing URLs containing lowercase hex escapes (%[a-f0-9]{2}), matching case-insensitively (%[0-9a-fA-F]{2}) only in extract_url_features.",
+            },
+            "6_ip_subdomain_regex_check": {
+                "affected_features": ["IsDomainIP"],
+                "phishing_ip_subdomain_false_positives_in_phiusiil": phish_ip_subdom,
+                "mechanism": "Upstream PhiUSIIL flagged 30 subdomain-embedded dotted quads (e.g. http://64.47.167.72.host.secureserver.net/) as IsDomainIP=1; extract_url_features validates strict host IP using ipaddress.ip_address(hostname).",
+            },
+            "7_port_and_userinfo_in_netloc": {
+                "affected_features": ["DomainLength", "TLDLength", "NoOfSubDomain"],
+                "phishing_domain_length_mismatches": int((ext_phish_sub["DomainLength"] != phish_sub["DomainLength"]).sum()),
+                "phishing_tld_length_mismatches": int((ext_phish_sub["TLDLength"] != phish_sub["TLDLength"]).sum()),
+                "phishing_subdomain_mismatches": int((ext_phish_sub["NoOfSubDomain"] != phish_sub["NoOfSubDomain"]).sum()),
+                "mechanism": "Upstream PhiUSIIL measured raw netloc strings including ':port' (e.g. :443, :8087) and 'user:pass@' credentials; extract_url_features uses RFC-compliant urlsplit(url).hostname.",
+            },
+        },
+        "two_estimands_separation": {
+            "estimand_1_model_input_drift_e4": (
+                "Precomputed-training-reference drift (train.csv[FEATURE_NAMES] vs external extract_url_features: "
+                "Legit Mean PSI = 1.3280, Phish Mean PSI = 0.1877) measures the total input shift seen by frozen model E4 "
+                "(combining external domain evolution + E4's upstream PhiUSIIL extractor skew)."
+            ),
+            "estimand_2_same_extractor_drift_e0": (
+                "Same-extractor drift (extract_url_features(train) vs extract_url_features(external): "
+                "Legit Mean PSI = 1.3429, Phish Mean PSI = 0.1829) isolates pure URL structural divergence under uniform "
+                "RFC feature extraction and serves as the exact model-input drift estimand for frozen model E0."
+            ),
+        },
+    }
+
     bench_skew_audit = {
         "status": "CONCORDANT",
         "evaluated_urls": len(bench_df),
@@ -440,11 +555,10 @@ def audit_finding_a_integrity(train_df: pd.DataFrame, bench_df: pd.DataFrame) ->
         "missing_values": {"train_features": train_nulls, "benchmark_columns": bench_nulls},
         "label_encoding": {"phishing": 0, "legitimate": 1},
         "reference_ground_truth_justification": (
-            "The frozen production model E0 and experimental candidate E4 were trained and evaluated on the "
-            "authoritative feature columns of train.csv. The tree decision paths and split thresholds were learned "
-            "directly from these numerical columns. Utilizing the precomputed training feature columns as the "
-            "primary reference distribution reflects the true learned decision geometry; same-extractor drift "
-            "comparison is additionally reported to isolate PhiUSIIL precomputed-column artifacts."
+            "Candidate model E4 was trained directly on the hybrid feature columns of train.csv (170,538 precomputed "
+            "PhiUSIIL rows + 77 extract_url_features benign augmentation rows), whereas production control E0 was trained "
+            "exclusively on extract_url_features. Both drift estimands are preserved and separated explicitly: "
+            "(1) precomputed-training-reference drift (E4 model-input drift) and (2) same-extractor drift (E0 model-input / pure URL drift)."
         ),
         "training_feature_extraction_skew_audit": train_skew_audit,
         "benchmark_feature_extraction_skew_audit": bench_skew_audit,
@@ -457,6 +571,7 @@ def audit_finding_a_integrity(train_df: pd.DataFrame, bench_df: pd.DataFrame) ->
             "external_phishing_650": ext_phish_audit,
         },
         "same_extractor_drift_comparison": same_extractor_comparison,
+        "training_serving_compatibility_investigation": training_serving_compatibility_investigation,
     }
 
 
@@ -785,6 +900,13 @@ def audit_finding_d_statistical_inference(
             "description": "18 legitimate features + 18 phishing features evaluated for covariate shift against training baseline.",
             "multiple_testing_correction": "Benjamini-Hochberg (BH) False Discovery Rate (FDR) control at alpha = 0.05",
             "zero_underflow_prevention": "p-values below IEEE-754 double float underflow are serialized as 1e-300 rather than 0.0",
+            "undefined_or_degenerate_statistic_policy": (
+                "For zero-variance invariant binary features (rows 35-36: legitimate IsDomainIP 0/94523 vs 0/650 and "
+                "legitimate IsHTTPS 94523/94523 vs 650/650), the Fisher exact odds ratio is mathematically undefined "
+                "(0/0 -> NaN), and scipy.stats.fisher_exact defines the two-sided p-value as 1.0 (zero evidence against H0). "
+                "Both hypotheses remain at ranks 35-36 within the full m=36 family, yielding BH-adjusted q = 1.0000 "
+                "(non-significant) while preserving conservative m=36 multiplicity control across the 34 testable hypotheses."
+            ),
         },
         "summary": {
             "total_hypotheses_tested": m,

@@ -51,26 +51,60 @@ The sample distributions and label encodings strictly match the Phase 7 M6 Stage
   - Duplicate URLs: **0** in `train.csv`, **0** in `m5_1_qualified_benchmark.csv`.
   - Null / NaN / Inf values: **0** across all 18 feature columns in both datasets.
 
-### 2.2 Feature Extraction Compatibility & Per-Cohort Discrepancy Audit
+### 2.2 Training-Serving Compatibility, Inference Path & Per-Cohort Extraction Audit
 
-We audited mathematical agreement using the single production extraction implementation `src.features.extract_url_features(url)` across all **170,615 training URLs** (separately for legitimate and phishing) and all **1,300 external benchmark URLs** ($650$ legitimate, $650$ phishing):
+We investigated the observed discrepancies between the precomputed columns of `train.csv` ($N = 170,615$) and the production extractor [`src.features.extract_url_features`](file:///Users/nikhilchhetri/Desktop/phishing-url-detection/src/features.py#L232-L317), alongside the exact training origins of frozen models `E0` and `E4` and the deployed application inference path:
 
-1. **Training Legitimate ($N = 94,523$, Precomputed PhiUSIIL Columns vs `extract_url_features`):**
-   - **Exact-Match Features:** 12 count/binary features (`DomainLength`, `IsDomainIP`, `TLDLength`, `NoOfSubDomain`, `HasObfuscation`, `NoOfObfuscatedChar`, `NoOfDegitsInURL`, `NoOfEqualsInURL`, `NoOfQMarkInURL`, `NoOfAmpersandInURL`, `IsHTTPS`, and `ObfuscationRatio`) match with **0 mismatches** ($100.00\%$ agreement).
-   - **Systematic Generator Truncation:** `URLLength` differs in $94,446 / 94,523$ rows ($99.92\%$, mean diff $+0.9992$) and `NoOfLettersInURL` differs in $94,446 / 94,523$ rows ($99.92\%$, mean diff $+0.9992$), propagating into `LetterRatioInURL` ($99.92\%$, mean diff $+0.0204$), `SpacialCharRatioInURL` ($97.89\%$, mean diff $-0.0019$), and `DegitRatioInURL` ($2.58\%$, mean diff $-0.0001$). `NoOfOtherSpecialCharsInURL` differs in $2 / 94,523$ rows ($<0.01\%$).
-2. **Training Phishing ($N = 76,092$, Precomputed PhiUSIIL Columns vs `extract_url_features`):**
-   - Unlike legitimate rows, PhiUSIIL phishing rows show broader extraction divergence across complex syntax: `URLLength` ($50.38\%$, mean $+0.5039$), `NoOfLettersInURL` ($34.91\%$, mean $+0.3860$), `NoOfOtherSpecialCharsInURL` ($17.40\%$, mean $+0.0916$), `NoOfAmpersandInURL` ($3.05\%$, mean $+0.0233$), `NoOfDegitsInURL` ($1.19\%$), `HasObfuscation` ($0.41\%$), `NoOfObfuscatedChar` ($0.55\%$), `IsHTTPS` ($0.45\%$), `NoOfEqualsInURL` ($0.22\%$), `IsDomainIP` ($0.04\%$), `DomainLength` ($0.03\%$), `TLDLength` ($0.02\%$), `NoOfSubDomain` ($0.01\%$), and `NoOfQMarkInURL` ($0.01\%$), plus propagated ratio differences (`LetterRatioInURL` $50.80\%$, `SpacialCharRatioInURL` $50.29\%$, `DegitRatioInURL` $17.88\%$, `ObfuscationRatio` $0.61\%$).
-3. **External Legitimate ($N = 650$, `extract_url_features` Only — No Precomputed PhiUSIIL Columns):**
-   - **Parse Errors & Re-Extraction Determinism:** **0** parse failures and **0** deterministic re-extraction mismatches ($100\%$ bit-exact).
-   - **Structural Metadata Checks:** 1 URL (`https://www.asos.com/?`) carries a bare trailing `?` delimiter (`query_bearing=False` in metadata while `NoOfQMarkInURL=1`); 1 URL (`https://wayland.freedesktop.org/?lang=en`) differs between CSV `registered_domain` (`wayland.freedesktop.org`) and independent PSL resolution (`freedesktop.org`).
-4. **External Phishing ($N = 650$, `extract_url_features` Only — No Precomputed PhiUSIIL Columns):**
-   - **Parse Errors & Re-Extraction Determinism:** **0** parse failures and **0** deterministic re-extraction mismatches ($100\%$ bit-exact).
-   - **Structural Metadata Checks:** 3 URLs carry a bare trailing `?` delimiter (`query_bearing=False` while `NoOfQMarkInURL=1`); 0 mismatches between CSV `registered_domain` and PSL eTLD+1.
-5. **Same-Extractor Drift Sensitivity Check & Audit Determination:**
-   - While `compute_covariate_shift.py` uses the precomputed feature columns of `train.csv` as the primary reference (representing the exact numeric distribution learned by frozen ensembles E0 and E4), we also re-evaluated PSI using **the same extractor (`extract_url_features`) on both training and external cohorts**:
-     - **Legitimate Mean PSI:** **$1.3280$** (precomputed reference, 11/18 severe) vs **$1.3429$** (same-extractor reference, 11/18 severe). `SpacialCharRatioInURL` rises slightly from $6.7908$ to $7.3934$; `LetterRatioInURL` shifts from $0.9115$ to $0.7734$ (still Severe Shift).
-     - **Phishing Mean PSI:** **$0.1877$** (precomputed reference, 5/18 severe) vs **$0.1829$** (same-extractor reference, 4/18 severe).
-   - Hence, observed multi-standard-deviation drift is invariant to PhiUSIIL generator truncation artifacts.
+#### A. Deployed Inference Path & Model-Specific Training Origins
+1. **Deployed Inference Path:** Both the Streamlit web analyzer ([`app/main.py`](file:///Users/nikhilchhetri/Desktop/phishing-url-detection/app/main.py#L17)) and CLI ([`src/cli.py`](file:///Users/nikhilchhetri/Desktop/phishing-url-detection/src/cli.py#L13)) invoke [`src.predict.analyze_url`](file:///Users/nikhilchhetri/Desktop/phishing-url-detection/src/predict.py#L507), which calls `extract_features_dataframe(url)` $\to$ `extract_url_features(url)` and passes the raw 18-column `DataFrame` directly to `model.predict_proba(features_df)` without scaling or transformation. All external benchmark evaluations (`evaluate_m5_external.py`, `evaluate_m5_1_confirmatory.py`, M6 Stage 1/2) use the identical `extract_url_features` path.
+2. **Production Control `E0` (`models/random_forest_model.joblib`):** Trained via [`src/train.py`](file:///Users/nikhilchhetri/Desktop/phishing-url-detection/src/train.py#L32-L34) directly on features extracted by `src.features.extract_url_features(url)` (empirically confirmed: reproducing `accuracy = 0.99720`, `roc_auc = 0.99820` on the deduplicated 20% PhiUSIIL split, matching `E0`'s stored artifact metrics `0.9971959` / `0.9982026`, versus `0.99666` / `0.99687` on precomputed CSV columns). **`E0` therefore has ZERO training-serving extractor mismatch** against the deployed inference pipeline.
+3. **Experimental Candidate `E4` (`models/phase7_candidates/rf_augmented_e4.joblib`):** Trained via [`train_random_forest.py`](file:///Users/nikhilchhetri/Desktop/phishing-url-detection/experiments/phase7/training/train_random_forest.py#L74-L91) directly on `train.csv[FEATURE_NAMES]`, constructed by [`build_dataset.py`](file:///Users/nikhilchhetri/Desktop/phishing-url-detection/experiments/phase7/training/build_dataset.py#L177-L200) as a **hybrid dataset**: `170,538` PhiUSIIL rows (`94,446` legit + `76,092` phish) use **precomputed PhiUSIIL CSV columns**, whereas `77` `phase7_m1_2_2_benign` rows (`0.05%`) use `extract_url_features` ($0$ mismatches). Consequently, **candidate `E4` exhibits active training-serving feature mismatch** when served via `src.features.extract_url_features`.
+
+#### B. Model-Input Compatibility Across All 18 Features (`train.csv` Precomputed vs `extract_url_features`)
+
+| Feature | Legit Mismatches ($N=94,523$) | Legit Mean $\Delta$ | Phish Mismatches ($N=76,092$) | Phish Mean $\Delta$ | Phish Max $|\Delta|$ |
+|:---|---:|---:|---:|---:|---:|
+| `URLLength` | 94,446 (99.92%) | $+0.9992$ | 38,338 (50.38%) | $+0.5039$ | $4.0000$ |
+| `DomainLength` | 0 (0.00%) | $+0.0000$ | 25 (0.03%) | $-0.0028$ | $27.0000$ |
+| `IsDomainIP` | 0 (0.00%) | $+0.0000$ | 30 (0.04%) | $-0.0004$ | $1.0000$ |
+| `TLDLength` | 0 (0.00%) | $+0.0000$ | 19 (0.02%) | $-0.0012$ | $6.0000$ |
+| `NoOfSubDomain` | 0 (0.00%) | $+0.0000$ | 4 (0.01%) | $-0.0001$ | $2.0000$ |
+| `HasObfuscation` | 0 (0.00%) | $+0.0000$ | 315 (0.41%) | $+0.0041$ | $1.0000$ |
+| `NoOfObfuscatedChar` | 0 (0.00%) | $+0.0000$ | 417 (0.55%) | $+0.1108$ | $126.0000$ |
+| `ObfuscationRatio` | 0 (0.00%) | $+0.0000$ | 466 (0.61%) | $+0.0004$ | $0.7730$ |
+| `NoOfLettersInURL` | 94,446 (99.92%) | $+0.9992$ | 26,567 (34.91%) | $+0.3860$ | $80.0000$ |
+| `LetterRatioInURL` | 94,446 (99.92%) | $+0.0204$ | 38,651 (50.80%) | $+0.0040$ | $0.2170$ |
+| `NoOfDegitsInURL` | 0 (0.00%) | $+0.0000$ | 907 (1.19%) | $+0.0119$ | $1.0000$ |
+| `DegitRatioInURL` | 2,442 (2.58%) | $-0.0001$ | 13,604 (17.88%) | $-0.0005$ | $0.0530$ |
+| `NoOfEqualsInURL` | 0 (0.00%) | $+0.0000$ | 171 (0.22%) | $+0.0022$ | $1.0000$ |
+| `NoOfQMarkInURL` | 0 (0.00%) | $+0.0000$ | 5 (0.01%) | $+0.0001$ | $1.0000$ |
+| `NoOfAmpersandInURL` | 0 (0.00%) | $+0.0000$ | 2,318 (3.05%) | $+0.0233$ | $149.0000$ |
+| `NoOfOtherSpecialCharsInURL` | 2 (0.00%) | $+0.0000$ | 13,242 (17.40%) | $+0.0916$ | $50.0000$ |
+| `SpacialCharRatioInURL` | 92,524 (97.89%) | $-0.0019$ | 38,265 (50.29%) | $+0.0028$ | $0.2590$ |
+| `IsHTTPS` | 0 (0.00%) | $+0.0000$ | 341 (0.45%) | $-0.0045$ | $1.0000$ |
+
+#### C. Root Causes & Feature-by-Feature Semantic Comparison (No Extractor Defect)
+All discrepancies originate in **upstream PhiUSIIL CSV feature-generation artifacts**, not in `src.features.extract_url_features`:
+1. **Last-Character URL Truncation (`URLLength`, `NoOfLettersInURL`, `NoOfDegitsInURL`, `NoOfEqualsInURL`, `NoOfQMarkInURL`, `NoOfOtherSpecialCharsInURL`):**
+   - **PhiUSIIL Training Convention:** Omitted the trailing 1 character (`u[:-1]`) across $94,446/94,446$ ($100.0\%$) PhiUSIIL legitimate URLs and $38,337/76,092$ ($50.38\%$) PhiUSIIL phishing URLs ($1$ additional row differs by $+4$ due to UTF-8/latin1 mojibake `Ã£...`). Re-running extraction on `u[:-1]` reproduces exact matches on `38,337/38,337` ($100.0\%$) of those rows. Example: `http://vinted-pl-gj32d.lanru.top/authorize/1662975258698217` (pre `URLLength=62, NoOfDegitsInURL=17` missing trailing `'7'`; extracted `63, 18`), `https://service-mitld.firebaseapp.com/` (pre `URLLength=37, OtherSpecial=3` missing trailing `'/'`; extracted `38, 4`).
+   - **Production Extractor:** Computes exact RFC string length `len(u_full)` and counts characters across the entire URL.
+2. **Upstream `%` vs `&` Column Swap (`NoOfAmpersandInURL`, `NoOfOtherSpecialCharsInURL`):**
+   - **PhiUSIIL Training Convention:** Across $76,092/76,092$ ($100.00\%$) PhiUSIIL phishing rows and $94,446/94,446$ ($100.00\%$) PhiUSIIL legitimate rows, precomputed `NoOfAmpersandInURL` literally equals `url.count("%")` rather than `url.count("&")`, while literal `'&'` characters were grouped into `NoOfOtherSpecialCharsInURL`. Examples: `http://tkmowpikuk.owl4fsrch.club/vnafvra97w/?q=3717065149&id=100` (`1` `'&'`, `0` `'%'`: pre `NoOfAmpersand=0, OtherSpecial=5` vs ext `NoOfAmpersand=1, OtherSpecial=4`); `https://av-receiver-experte.de/st%c3%b8ttesystemnew/...` (`0` `'&'`, `2` `'%'`: pre `NoOfAmpersand=2` vs ext `NoOfAmpersand=0`).
+   - **Production Extractor:** Counts `u_full.count("&")` for `NoOfAmpersandInURL` and excludes `'&'` from `NoOfOtherSpecialCharsInURL`.
+3. **Unanchored Scheme/`www.` Stripping (`NoOfLettersInURL`, `LetterRatioInURL`):**
+   - **PhiUSIIL Training Convention:** Stripped embedded `'http://'`, `'https://'`, and `'www.'` substrings inside paths/query parameters (causing $+3/+4/+5/+10$ letter diffs in redirect URLs such as `http://43.128.92.128/servicelogin?...continue=https://...followup=https://...`).
+   - **Production Extractor:** Anchors stripping strictly to URL prefixes (`^https?://`, `^www\.`).
+4. **`IsHTTPS` Substring Check:** PhiUSIIL evaluated `"https" in url`, marking $341$ `http://` phishing URLs containing `https` in query strings as `IsHTTPS=1` (e.g. `http://43.156.0.130/servicelogin?...continue=https://...`). `extract_url_features` checks `parsed.scheme == "https"`.
+5. **`HasObfuscation` / `NoOfObfuscatedChar` Case Sensitivity:** PhiUSIIL missed all $315$ phishing URLs bearing lowercase hex escapes (`%[a-f0-9]{2}`, e.g. `%c3%b8`), and diverged on $417$ obfuscation character counts. `extract_url_features` matches case-insensitively (`%[0-9a-fA-F]{2}`).
+6. **`IsDomainIP` Embedded Pattern Match:** PhiUSIIL flagged $30$ phishing hosts containing embedded dotted-quad subdomains (e.g. `http://64.47.167.72.host.secureserver.net/...`) as `IsDomainIP=1`; `extract_url_features` validates strict IP hostnames via `ipaddress.ip_address`.
+7. **`DomainLength` (`25`), `TLDLength` (`19`), `NoOfSubDomain` (`4`) Netloc Parsing:** PhiUSIIL included `:port` (`:443`, `:8087`) or `user:pass@` authority strings when slicing `netloc` (e.g. `https://carousell-paynow.firebaseapp.com:443/...`); `extract_url_features` uses RFC `urlsplit(url).hostname`.
+8. **Propagated Ratios (`LetterRatioInURL`, `DegitRatioInURL`, `SpacialCharRatioInURL`, `ObfuscationRatio`):** Arithmetic consequences of the numerator/denominator differences above.
+
+#### D. External Benchmark Audit & Explicit Separation of the Two Drift Estimands
+- **External Cohorts (`m5_1_qualified_benchmark.csv`, $650$ legit + $650$ phish):** Have no precomputed PhiUSIIL columns; extracted via `extract_url_features` with **0** parse errors and **0** deterministic re-extraction mismatches (only 1 legitimate URL `https://www.asos.com/?` and 3 phishing URLs have a bare trailing `?` delimiter where metadata `query_bearing=False` while `NoOfQMarkInURL=1`).
+- **Two Distinct Estimands Preserved Independently (No Replacement of Frozen Training Reference):**
+  1. **Estimand 1 — Model-Input Drift for `E4` (Precomputed Training Reference `train.csv[FEATURE_NAMES]` vs External `extract_url_features`):** Legitimate Mean PSI = **$1.3280$** ($11/18$ severe); Phishing Mean PSI = **$0.1877$** ($5/18$ severe). Captures total input distribution shift seen by `E4`, combining external URL evolution and `E4`'s upstream PhiUSIIL training-serving skew.
+  2. **Estimand 2 — Same-Extractor URL Drift / Model-Input Drift for `E0` (`extract_url_features(train)` vs `extract_url_features(external)`):** Legitimate Mean PSI = **$1.3429$** ($11/18$ severe); Phishing Mean PSI = **$0.1829$** ($4/18$ severe). Isolates pure URL structural drift under uniform RFC feature extraction and equals `E0`'s true training-to-external drift.
 
 ---
 
@@ -99,9 +133,10 @@ We establish a rigorous distinction between network reachability and semantic gr
 
 URLs originating from the same registered domain share structural and organizational naming conventions. We conducted an independent public-suffix-aware (eTLD+1) domain analysis using a dedicated Public Suffix List (PSL) registry snapshot and implemented a 2,000-iteration domain-cluster bootstrap.
 
-- **PSL Snapshot File:** `src/psl_snapshot.py` (SHA-256: `ce7434eb81474f2109eace0ec093c2bd8e9f935db67189aeea9de9bf8d73c47f`)
-- **Snapshot Version & Rule Count:** `2026-11-19-v1` ($265$ curated ICANN & private multi-part suffixes; canonical rules SHA-256: `acb747b51af3f0e059f46f355cbe860ec7f16132496524d7f0739767db5c2589`)
-- **Documented Source:** Curated ICANN & private multi-part public suffix registry derived from Mozilla Public Suffix List (`https://publicsuffix.org/`)
+- **PSL Snapshot Module:** `src/psl_snapshot.py` (SHA-256: `73bc83f0d8b9ef52d54b01e5178ef9d185d2b4f72a60536ca7f8597df8414c02`)
+- **PSL Rule Snapshot Artifact:** `src/psl_snapshot_rules.txt` (SHA-256: `45856706cbf240e0f4582c26b33df40c07da54717267815ef08477e974e11755`)
+- **Snapshot Version, Scope & Completeness:** `2026-11-19-v1` — **Curated subset** ($265$ multi-part ICANN & private rules; canonical rules SHA-256: `acb747b51af3f0e059f46f355cbe860ec7f16132496524d7f0739767db5c2589`). This curated subset is explicitly documented as **NOT equivalent** to a complete mirror of the full Mozilla Public Suffix List ($\sim 9,000+$ rules).
+- **Documented Source:** Derived from Mozilla Public Suffix List (`https://publicsuffix.org/list/public_suffix_list.dat`)
 
 ### 4.1 Independent PSL Domain Extraction, Counts & Clustering
 
@@ -160,6 +195,8 @@ We applied Benjamini-Hochberg (BH) FDR correction across all $m = 36$ feature/cl
 - **Continuous ratio features (4):** Two-sample asymptotic Kolmogorov-Smirnov test (`kolmogorov_smirnov_asymptotic`), with tie-corrected Mann-Whitney U computed separately as a sensitivity check.
 
 To preserve numerical integrity without zero-underflow artifacts, extreme p-values below IEEE-754 underflow are capped at $1.00 \times 10^{-300}$ and reported as explicit upper bounds ($\le 1.00 \times 10^{-300}$ for raw $p$; $\le 9.00 \times 10^{-300}$ for primary BH $q$; $\le 1.80 \times 10^{-299}$ for KS BH $q$). No non-zero value is rounded or formatted as `0.00`.
+
+**Treatment of Undefined / Degenerate Statistics (Rows 35–36):** For zero-variance invariant binary features (`legitimate IsDomainIP`: $0/94,523$ vs $0/650$; `legitimate IsHTTPS`: $94,523/94,523$ vs $650/650$), the Fisher exact odds ratio (`Primary Stat`) is mathematically undefined ($0/0 \to \text{NaN}$). Under `scipy.stats.fisher_exact`, their exact two-sided p-value is defined as $p = 1.0$ (zero evidence against $H_0$). Both hypotheses are retained at ranks 35–36 inside the full $m = 36$ BH procedure, yielding $q = 1.0000$ (non-significant) while maintaining conservative $m = 36$ multiplicity adjustment across the 34 testable hypotheses.
 
 - **Total Hypotheses Tested:** $m = 36$
 - **Primary Scale-Matched Family ($q < 0.05$):** **26 of 36** significant ($72.22\%$), **10 of 36** non-significant ($27.78\%$)
@@ -323,13 +360,14 @@ All Stage 2 audit artifacts have been generated deterministically and cryptograp
 
 | Artifact Name | File Path | File Size | SHA-256 Checksum |
 |:---|:---|:---:|:---|
-| **18-Feature Drift Scorecard** | `experiments/phase7/reports/m6_covariate_shift_scorecard.json` | 53.3 KB | `b272a36b2da572b651b496eec898b31538d87e1c7287685dc19ffe221f660e54` |
-| **Full Covariate Shift Dataset** | `experiments/phase7/reports/m6_covariate_shift_full.json` | 281.7 KB | `9007ebe3bdf339736dd90d9bb734edf252f51ea0d892d013ade274a79f3b1799` |
-| **Domain Independence & Bootstrap** | `experiments/phase7/reports/m6_stage2_domain_independence.json` | 25.6 KB | `a0edccfb869a7b5024b95cff611bf2ead808fe8a75533be7aaab77077dbbf8c0` |
-| **Statistical Inference & BH FDR** | `experiments/phase7/reports/m6_stage2_statistical_inference.json` | 30.5 KB | `ae5b648b7fbd067bbbd710d3a6acad49cb6e6ae5f6494334308faa88c272e0f9` |
-| **PSI Sensitivity Analysis** | `experiments/phase7/reports/m6_stage2_psi_sensitivity.json` | 31.9 KB | `0086e4ffe2cf912d2bc1d9bce4fd11062285dcd5f8c1c78012627eb1e22ccdb1` |
-| **PSL Registry Snapshot Module** | `src/psl_snapshot.py` | 7.3 KB | `ce7434eb81474f2109eace0ec093c2bd8e9f935db67189aeea9de9bf8d73c47f` |
-| **Stage 2 Remediation Audit Report** | `experiments/phase7/reports/m6_stage2_remediation_audit.md` | ~34 KB | *(Self-Documenting)* |
+| **18-Feature Drift Scorecard** | `experiments/phase7/reports/m6_covariate_shift_scorecard.json` | 53.3 KB | `889554babee0dafe5d1137d68019e67f2ea63e53a6b15c80b7a319a47d2904ec` |
+| **Full Covariate Shift Dataset** | `experiments/phase7/reports/m6_covariate_shift_full.json` | 288.8 KB | `065ecfa4738c94306443bf62e21a38f9d6ec48c15912ff624f49f60be7876b7c` |
+| **Domain Independence & Bootstrap** | `experiments/phase7/reports/m6_stage2_domain_independence.json` | 26.1 KB | `ebda18472869cb075870c47ba5d53f4443ffffef852857aa6449da3a907cf958` |
+| **Statistical Inference & BH FDR** | `experiments/phase7/reports/m6_stage2_statistical_inference.json` | 31.0 KB | `31b267b77479f7c0602d1dbb0749226a84baf67b2c7683804bacc3aa1f52d28e` |
+| **PSI Sensitivity Analysis** | `experiments/phase7/reports/m6_stage2_psi_sensitivity.json` | 31.9 KB | `5321937ff0ddca18db01eea2b452e76519b6b9b394df0342c00286a8aa80531a` |
+| **PSL Registry Snapshot Module** | `src/psl_snapshot.py` | 8.0 KB | `73bc83f0d8b9ef52d54b01e5178ef9d185d2b4f72a60536ca7f8597df8414c02` |
+| **PSL Curated Rules Snapshot** | `src/psl_snapshot_rules.txt` | 2.2 KB | `45856706cbf240e0f4582c26b33df40c07da54717267815ef08477e974e11755` |
+| **Stage 2 Remediation Audit Report** | `experiments/phase7/reports/m6_stage2_remediation_audit.md` | ~42 KB | *(Self-Documenting)* |
 
 ---
 

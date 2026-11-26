@@ -1,10 +1,11 @@
 {
-  "timestamp_utc": "2026-11-26T17:15:33.838570+00:00",
+  "timestamp_utc": "2026-11-26T17:25:21.288608+00:00",
   "hypothesis_family_definition": {
     "family_size_m": 36,
     "description": "18 legitimate features + 18 phishing features evaluated for covariate shift against training baseline.",
     "multiple_testing_correction": "Benjamini-Hochberg (BH) False Discovery Rate (FDR) control at alpha = 0.05",
-    "zero_underflow_prevention": "p-values below IEEE-754 double float underflow are serialized as 1e-300 rather than 0.0"
+    "zero_underflow_prevention": "p-values below IEEE-754 double float underflow are serialized as 1e-300 rather than 0.0",
+    "undefined_or_degenerate_statistic_policy": "For zero-variance invariant binary features (rows 35-36: legitimate IsDomainIP 0/94523 vs 0/650 and legitimate IsHTTPS 94523/94523 vs 650/650), the Fisher exact odds ratio is mathematically undefined (0/0 -> NaN), and scipy.stats.fisher_exact defines the two-sided p-value as 1.0 (zero evidence against H0). Both hypotheses remain at ranks 35-36 within the full m=36 family, yielding BH-adjusted q = 1.0000 (non-significant) while preserving conservative m=36 multiplicity control across the 34 testable hypotheses."
   },
   "summary": {
     "total_hypotheses_tested": 36,
