@@ -70,6 +70,9 @@ OUTPUT_COVARIATE_FULL = REPO_ROOT / "experiments" / "phase7" / "reports" / "m6_c
 OUTPUT_DOMAIN_INDEP = REPO_ROOT / "experiments" / "phase7" / "reports" / "m6_stage2_domain_independence.json"
 OUTPUT_STAT_INFERENCE = REPO_ROOT / "experiments" / "phase7" / "reports" / "m6_stage2_statistical_inference.json"
 OUTPUT_PSI_SENSITIVITY = REPO_ROOT / "experiments" / "phase7" / "reports" / "m6_stage2_psi_sensitivity.json"
+OUTPUT_STAGE3_STRATA = REPO_ROOT / "experiments" / "phase7" / "reports" / "m6_stage3_stratified_sector_analysis.json"
+OUTPUT_STAGE3_ATTRIB = REPO_ROOT / "experiments" / "phase7" / "reports" / "m6_stage3_attribution_disentanglement.json"
+OUTPUT_STAGE3_GENERALISATION = REPO_ROOT / "experiments" / "phase7" / "reports" / "m6_stage3_multi_benchmark_generalisation.json"
 
 
 def compute_file_sha256(path: Path) -> str:
@@ -945,6 +948,212 @@ class TestM6OperationalReadiness:
         assert "Training Representation Bias Proof" not in full_text
         assert "synthetic augmentation caused the feature shift" not in full_text
         assert "drift in SpacialCharRatio proves" not in full_text
+
+    def test_stage3_stratified_and_sector_analysis(self):
+        """Stage 3 AC-4: Verify 6 structural strata, 5 institutional sectors, CP CIs, and undefined phishing recall."""
+        assert OUTPUT_STAGE3_STRATA.exists(), f"Missing Stage 3 strata deliverable: {OUTPUT_STAGE3_STRATA}"
+        data = json.loads(OUTPUT_STAGE3_STRATA.read_text(encoding="utf-8"))
+
+        assert data["milestone"] == "Phase 7 — M6"
+        assert data["stage"] == "STAGE_3_STRATIFIED_SECTOR_ANALYSIS"
+        assert data["benchmark_sha256"] == EXPECTED_M5_1_BENCH_SHA
+
+        # 1. Six Mutually Exclusive Strata
+        strata = data["structural_strata_analysis"]
+        expected_strata_names = {
+            "special_syntax_variants",
+            "root_with_query",
+            "path_and_query",
+            "homepage_root",
+            "single_level_path_no_query",
+            "multi_level_path_no_query",
+        }
+        assert set(strata.keys()) == expected_strata_names
+
+        total_obs = sum(s["sample_counts"]["total"] for s in strata.values())
+        total_legit = sum(s["sample_counts"]["legitimate"] for s in strata.values())
+        total_phish = sum(s["sample_counts"]["phishing"] for s in strata.values())
+
+        assert total_obs == 1300
+        assert total_legit == 650
+        assert total_phish == 650
+
+        for s_name, s_data in strata.items():
+            assert s_data["sample_counts"]["total"] > 0
+            for th_key in ["threshold_0_50", "threshold_0_75"]:
+                th = s_data[th_key]
+                for model_key in ["e0", "e4"]:
+                    m = th[model_key]
+                    if s_data["sample_counts"]["phishing"] > 0:
+                        assert 0.0 <= m["phishing_recall"] <= 1.0
+                        assert 0.0 <= m["phishing_recall_95_ci"][0] <= m["phishing_recall_95_ci"][1] <= 1.0
+                    if s_data["sample_counts"]["legitimate"] > 0:
+                        assert 0.0 <= m["legitimate_fpr"] <= 1.0
+                        assert 0.0 <= m["legitimate_fpr_95_ci"][0] <= m["legitimate_fpr_95_ci"][1] <= 1.0
+
+        # 2. Institutional Sector Analysis (5 sectors, exact counts)
+        sectors = data["institutional_sector_analysis"]
+        expected_sector_counts = {
+            "academic_research": 163,
+            "ecommerce_retail": 131,
+            "technical_documentation": 125,
+            "government_public_stats": 125,
+            "banking_finance": 106,
+        }
+        assert set(sectors.keys()) == set(expected_sector_counts.keys())
+
+        for sec_name, exp_n in expected_sector_counts.items():
+            sec = sectors[sec_name]
+            assert sec["sample_counts"]["total"] == exp_n
+            assert sec["sample_counts"]["legitimate"] == exp_n
+            assert sec["sample_counts"]["phishing"] == 0
+            assert sec["phishing_recall_status"] == "Undefined (n_p = 0)"
+
+            # Verify high false positive rate across sectors at T=0.75
+            e0_fpr = sec["threshold_0_75"]["e0"]["fpr"]
+            e4_fpr = sec["threshold_0_75"]["e4"]["fpr"]
+            assert e0_fpr >= 0.80, f"Expected high FPR for E0 in sector {sec_name}, got {e0_fpr}"
+            assert e4_fpr >= 0.80, f"Expected high FPR for E4 in sector {sec_name}, got {e4_fpr}"
+
+        # 3. Parsing anomalies log
+        anomalies = data["parsing_anomalies_log"]
+        assert "records" in anomalies
+        assert isinstance(anomalies["records"], list)
+
+    def test_stage3_attribution_disentanglement(self):
+        """Stage 3 AC-5: Verify bounding box analysis, domain-grouped probe (zero leakage), overlap, and ensemble structure."""
+        assert OUTPUT_STAGE3_ATTRIB.exists(), f"Missing Stage 3 attribution deliverable: {OUTPUT_STAGE3_ATTRIB}"
+        data = json.loads(OUTPUT_STAGE3_ATTRIB.read_text(encoding="utf-8"))
+
+        assert data["milestone"] == "Phase 7 — M6"
+        assert data["stage"] == "STAGE_3_ATTRIBUTION_DISENTANGLEMENT"
+
+        # Factor A: Bounding Box
+        fa = data["factor_a_bounding_box_support"]
+        assert "per_feature_out_of_range" in fa
+        assert fa["record_level_union_oor_rate"] < 0.05, "External benchmark URLs largely fall within 1D training min/max bounds"
+        theo = fa["theoretical_distinction"].lower()
+        assert "univariate" in theo
+        assert "multivariate" in theo or "joint" in theo
+        assert "not sufficient" in theo
+
+        # Factor B: Domain-Grouped Probe
+        fb = data["factor_b_domain_grouped_lexical_probe"]
+        assert fb["classification"] == "DIAGNOSTIC_ONLY_STATISTICAL_FIT"
+        assert "mathematical upper bound" not in fb["description"].lower()
+        assert "empirical out-of-fold baseline" in fb["description"].lower()
+
+        folds = fb["fold_diagnostics"]
+        assert len(folds) == 5
+        for f in folds:
+            assert f["val_legitimate_count"] >= 10
+            assert f["val_phishing_count"] >= 10
+            assert f["domain_leakage"] == 0
+            assert f["val_domain_groups_count"] > 100
+
+        oof_m = fb["out_of_fold_metrics"]
+        assert oof_m["roc_auc"] > 0.90
+        assert oof_m["threshold_0_75"]["legitimate_fpr"] < 0.10
+
+        # Factor C: Feature Overlap
+        fc = data["factor_c_class_conditional_feature_overlap"]
+        for feat in ["URLLength", "NoOfOtherSpecialCharsInURL", "SpacialCharRatioInURL"]:
+            assert feat in fc["features"]
+            assert "wasserstein_inter_class_w1" in fc["features"][feat]
+            assert "correlation_with_class_label" in fc["features"][feat]
+
+        # Factor D: Ensemble Structure & Augmentation Ratio
+        fd = data["factor_d_ensemble_structure_and_augmentation"]
+        aug = fd["augmentation_scale_in_e4"]
+        assert aug["benign_augmentation_samples"] == 77
+        assert aug["total_training_samples"] == 170615
+        assert np.isclose(aug["augmentation_percentage_of_train"], 0.0451, atol=1e-3)
+
+        trees = fd["ensemble_structural_comparison_100_trees"]
+        assert "tree_depth" in trees
+        assert "node_count" in trees
+        assert "leaf_count" in trees
+        assert trees["node_count"]["e0"]["total"] > 100000
+        assert trees["node_count"]["e4"]["total"] > 100000
+
+    def test_stage3_multi_benchmark_generalisation_and_bayesian_reliability(self):
+        """Stage 3 AC-6 & AC-7: Verify 3 holdouts, dual-track input separation on internal_test, McNemar, and Bayesian FAM."""
+        assert OUTPUT_STAGE3_GENERALISATION.exists(), f"Missing Stage 3 generalisation deliverable: {OUTPUT_STAGE3_GENERALISATION}"
+        data = json.loads(OUTPUT_STAGE3_GENERALISATION.read_text(encoding="utf-8"))
+
+        assert data["milestone"] == "Phase 7 — M6"
+        assert data["stage"] == "STAGE_3_MULTI_BENCHMARK_GENERALISATION_AND_BAYESIAN_RELIABILITY"
+
+        # Domain overlap audit across holdouts
+        overlap = data["domain_overlap_audit"]
+        assert overlap["pairwise_overlaps"]["train_vs_m5_1_qualified"]["is_disjoint"] is True
+        assert overlap["pairwise_overlaps"]["train_vs_internal_test"]["is_disjoint"] is True
+
+        # Multi-benchmark holdouts
+        m66 = data["m6_6_multi_benchmark_evaluation"]["holdouts"]
+        assert set(m66.keys()) == {"internal_test", "historical_external", "m5_1_qualified_external"}
+
+        # Holdout 1: Internal Test Dual Track
+        int_holdout = m66["internal_test"]
+        assert int_holdout["sha256"] == EXPECTED_INTERNAL_TEST_SHA
+        t1 = int_holdout["dual_input_tracks"]["track1_deployed_pipeline_extracted"]["threshold_0_75"]
+        t2 = int_holdout["dual_input_tracks"]["track2_upstream_phiusiil_precomputed"]["threshold_0_75"]
+
+        # Track 1: E0 has zero extractor skew (FPR < 0.01), E4 exhibits training-serving feature mismatch (FPR > 0.50)
+        assert t1["e0"]["legitimate_fpr"] < 0.005
+        assert t1["e4"]["legitimate_fpr"] > 0.50
+        assert t1["paired_mcnemar_comparison"]["continuity_corrected_chi2"] > 1000.0
+
+        # Track 2: E4 evaluated on precomputed features has low FPR (< 0.01)
+        assert t2["e4"]["legitimate_fpr"] < 0.005
+
+        # Holdout 2: Historical External (1,047 rows)
+        hist_holdout = m66["historical_external"]
+        assert hist_holdout["sha256"] == EXPECTED_HISTORICAL_EXT_SHA
+        hist_eval = hist_holdout["evaluation"]
+        assert hist_eval["sample_counts"]["total"] == 1047
+
+        # Holdout 3: M5.1 Qualified External (1,300 rows)
+        m5_holdout = m66["m5_1_qualified_external"]
+        assert m5_holdout["sha256"] == EXPECTED_M5_1_BENCH_SHA
+        m5_eval = m5_holdout["evaluation"]
+        assert m5_eval["sample_counts"]["total"] == 1300
+        m5_t75 = m5_eval["threshold_0_75"]
+        assert np.isclose(m5_t75["e0"]["legitimate_fpr"], 0.9415, atol=1e-3)
+        assert np.isclose(m5_t75["e4"]["legitimate_fpr"], 0.9262, atol=1e-3)
+        assert m5_t75["paired_mcnemar_comparison"]["continuity_corrected_chi2"] > 5.0
+        assert m5_t75["paired_mcnemar_comparison"]["p_value"] < 0.05
+
+        # Section M6.7: Bayesian Operational Reliability
+        m67 = data["m6_7_bayesian_operational_reliability"]
+        b_metrics = m67["bayesian_operational_metrics"]
+        assert "m5_1_qualified_external" in b_metrics
+        m5_bayesian = b_metrics["m5_1_qualified_external"]["threshold_0_75"]
+
+        e0_priors = {p["prior_prevalence"]: p for p in m5_bayesian["e0"]["bayesian_reliability"]}
+        e4_priors = {p["prior_prevalence"]: p for p in m5_bayesian["e4"]["bayesian_reliability"]}
+
+        # Under gateway prior pi = 0.0001: FAM exceeds 9,000 false alarms per true threat
+        assert e0_priors[0.0001]["false_alarm_multiplier"] > 9000.0
+        assert e4_priors[0.0001]["false_alarm_multiplier"] > 9000.0
+
+        # Under enterprise prior pi = 0.001: FAM exceeds 900 false alarms per true threat
+        assert e0_priors[0.001]["false_alarm_multiplier"] > 900.0
+        assert e4_priors[0.001]["false_alarm_multiplier"] > 900.0
+
+        # Under incident prior pi = 0.01: FAM exceeds 90 false alarms per true threat
+        assert e0_priors[0.01]["false_alarm_multiplier"] > 90.0
+        assert e4_priors[0.01]["false_alarm_multiplier"] > 90.0
+
+    def test_stage3_frozen_model_and_dataset_immutability(self):
+        """Stage 3 AC-8: Verify absolute cryptographic immutability of frozen models, datasets, and feature extractor."""
+        assert compute_file_sha256(E0_MODEL_PATH) == EXPECTED_E0_SHA
+        assert compute_file_sha256(E4_MODEL_PATH) == EXPECTED_E4_SHA
+        assert compute_file_sha256(REPO_ROOT / "experiments/phase7/datasets/splits/train.csv") == EXPECTED_TRAIN_SHA
+        assert compute_file_sha256(REPO_ROOT / "experiments/phase7/datasets/splits/internal_test.csv") == EXPECTED_INTERNAL_TEST_SHA
+        assert compute_file_sha256(REPO_ROOT / "data/external/external_validation_benchmark.csv") == EXPECTED_HISTORICAL_EXT_SHA
+        assert compute_file_sha256(REPO_ROOT / "experiments/phase7/external/datasets/m5_1_qualified_benchmark.csv") == EXPECTED_M5_1_BENCH_SHA
+        assert compute_file_sha256(REPO_ROOT / "src/features.py") == EXPECTED_FEATURES_SRC_SHA
 
 
 class TestM6Stage2SyntheticMathematicalRigour:

@@ -1,0 +1,742 @@
+{
+  "milestone": "Phase 7 \u2014 M6",
+  "stage": "STAGE_3_ATTRIBUTION_DISENTANGLEMENT",
+  "created_at_utc": "2026-11-29T14:04:23.584256+00:00",
+  "factor_a_bounding_box_support": {
+    "per_feature_out_of_range": {
+      "URLLength": {
+        "under_min_rate": 0.0,
+        "over_max_rate": 0.0,
+        "total_oor_rate": 0.0,
+        "train_min": 13.0,
+        "train_max": 6097.0,
+        "eval_min": 15.0,
+        "eval_max": 1014.0
+      },
+      "DomainLength": {
+        "under_min_rate": 0.0,
+        "over_max_rate": 0.0,
+        "total_oor_rate": 0.0,
+        "train_min": 4.0,
+        "train_max": 110.0,
+        "eval_min": 5.0,
+        "eval_max": 62.0
+      },
+      "IsDomainIP": {
+        "under_min_rate": 0.0,
+        "over_max_rate": 0.0,
+        "total_oor_rate": 0.0,
+        "train_min": 0.0,
+        "train_max": 1.0,
+        "eval_min": 0.0,
+        "eval_max": 1.0
+      },
+      "TLDLength": {
+        "under_min_rate": 0.0007692307692307692,
+        "over_max_rate": 0.0,
+        "total_oor_rate": 0.0007692307692307692,
+        "train_min": 2.0,
+        "train_max": 13.0,
+        "eval_min": 0.0,
+        "eval_max": 7.0
+      },
+      "NoOfSubDomain": {
+        "under_min_rate": 0.0,
+        "over_max_rate": 0.0,
+        "total_oor_rate": 0.0,
+        "train_min": 0.0,
+        "train_max": 10.0,
+        "eval_min": 0.0,
+        "eval_max": 4.0
+      },
+      "HasObfuscation": {
+        "under_min_rate": 0.0,
+        "over_max_rate": 0.0,
+        "total_oor_rate": 0.0,
+        "train_min": 0.0,
+        "train_max": 1.0,
+        "eval_min": 0.0,
+        "eval_max": 1.0
+      },
+      "NoOfObfuscatedChar": {
+        "under_min_rate": 0.0,
+        "over_max_rate": 0.0,
+        "total_oor_rate": 0.0,
+        "train_min": 0.0,
+        "train_max": 447.0,
+        "eval_min": 0.0,
+        "eval_max": 135.0
+      },
+      "ObfuscationRatio": {
+        "under_min_rate": 0.0,
+        "over_max_rate": 0.0,
+        "total_oor_rate": 0.0,
+        "train_min": 0.0,
+        "train_max": 0.348,
+        "eval_min": 0.0,
+        "eval_max": 0.27
+      },
+      "NoOfLettersInURL": {
+        "under_min_rate": 0.0,
+        "over_max_rate": 0.0,
+        "total_oor_rate": 0.0,
+        "train_min": 0.0,
+        "train_max": 5191.0,
+        "eval_min": 4.0,
+        "eval_max": 669.0
+      },
+      "LetterRatioInURL": {
+        "under_min_rate": 0.0,
+        "over_max_rate": 0.0,
+        "total_oor_rate": 0.0,
+        "train_min": 0.0,
+        "train_max": 0.926,
+        "eval_min": 0.218,
+        "eval_max": 0.875
+      },
+      "NoOfDegitsInURL": {
+        "under_min_rate": 0.0,
+        "over_max_rate": 0.0,
+        "total_oor_rate": 0.0,
+        "train_min": 0.0,
+        "train_max": 2011.0,
+        "eval_min": 0.0,
+        "eval_max": 217.0
+      },
+      "DegitRatioInURL": {
+        "under_min_rate": 0.0,
+        "over_max_rate": 0.0,
+        "total_oor_rate": 0.0,
+        "train_min": 0.0,
+        "train_max": 0.684,
+        "eval_min": 0.0,
+        "eval_max": 0.563
+      },
+      "NoOfEqualsInURL": {
+        "under_min_rate": 0.0,
+        "over_max_rate": 0.0,
+        "total_oor_rate": 0.0,
+        "train_min": 0.0,
+        "train_max": 163.0,
+        "eval_min": 0.0,
+        "eval_max": 9.0
+      },
+      "NoOfQMarkInURL": {
+        "under_min_rate": 0.0,
+        "over_max_rate": 0.0,
+        "total_oor_rate": 0.0,
+        "train_min": 0.0,
+        "train_max": 4.0,
+        "eval_min": 0.0,
+        "eval_max": 2.0
+      },
+      "NoOfAmpersandInURL": {
+        "under_min_rate": 0.0,
+        "over_max_rate": 0.0,
+        "total_oor_rate": 0.0,
+        "train_min": 0.0,
+        "train_max": 149.0,
+        "eval_min": 0.0,
+        "eval_max": 8.0
+      },
+      "NoOfOtherSpecialCharsInURL": {
+        "under_min_rate": 0.0,
+        "over_max_rate": 0.0,
+        "total_oor_rate": 0.0,
+        "train_min": 0.0,
+        "train_max": 445.0,
+        "eval_min": 1.0,
+        "eval_max": 59.0
+      },
+      "SpacialCharRatioInURL": {
+        "under_min_rate": 0.0,
+        "over_max_rate": 0.0,
+        "total_oor_rate": 0.0,
+        "train_min": 0.0,
+        "train_max": 0.397,
+        "eval_min": 0.021,
+        "eval_max": 0.203
+      },
+      "IsHTTPS": {
+        "under_min_rate": 0.0,
+        "over_max_rate": 0.0,
+        "total_oor_rate": 0.0,
+        "train_min": 0.0,
+        "train_max": 1.0,
+        "eval_min": 0.0,
+        "eval_max": 1.0
+      }
+    },
+    "training_quantiles": {
+      "URLLength": {
+        "0.0": 13.0,
+        "0.01": 17.0,
+        "0.05": 19.0,
+        "0.25": 24.0,
+        "0.5": 28.0,
+        "0.75": 34.0,
+        "0.95": 70.0,
+        "0.99": 151.0,
+        "1.0": 6097.0
+      },
+      "DomainLength": {
+        "0.0": 4.0,
+        "0.01": 7.0,
+        "0.05": 12.0,
+        "0.25": 16.0,
+        "0.5": 20.0,
+        "0.75": 25.0,
+        "0.95": 38.0,
+        "0.99": 52.0,
+        "1.0": 110.0
+      },
+      "IsDomainIP": {
+        "0.0": 0.0,
+        "0.01": 0.0,
+        "0.05": 0.0,
+        "0.25": 0.0,
+        "0.5": 0.0,
+        "0.75": 0.0,
+        "0.95": 0.0,
+        "0.99": 0.0,
+        "1.0": 1.0
+      },
+      "TLDLength": {
+        "0.0": 2.0,
+        "0.01": 2.0,
+        "0.05": 2.0,
+        "0.25": 2.0,
+        "0.5": 3.0,
+        "0.75": 3.0,
+        "0.95": 3.0,
+        "0.99": 4.0,
+        "1.0": 13.0
+      },
+      "NoOfSubDomain": {
+        "0.0": 0.0,
+        "0.01": 0.0,
+        "0.05": 0.0,
+        "0.25": 1.0,
+        "0.5": 1.0,
+        "0.75": 1.0,
+        "0.95": 2.0,
+        "0.99": 3.0,
+        "1.0": 10.0
+      },
+      "HasObfuscation": {
+        "0.0": 0.0,
+        "0.01": 0.0,
+        "0.05": 0.0,
+        "0.25": 0.0,
+        "0.5": 0.0,
+        "0.75": 0.0,
+        "0.95": 0.0,
+        "0.99": 0.0,
+        "1.0": 1.0
+      },
+      "NoOfObfuscatedChar": {
+        "0.0": 0.0,
+        "0.01": 0.0,
+        "0.05": 0.0,
+        "0.25": 0.0,
+        "0.5": 0.0,
+        "0.75": 0.0,
+        "0.95": 0.0,
+        "0.99": 0.0,
+        "1.0": 447.0
+      },
+      "ObfuscationRatio": {
+        "0.0": 0.0,
+        "0.01": 0.0,
+        "0.05": 0.0,
+        "0.25": 0.0,
+        "0.5": 0.0,
+        "0.75": 0.0,
+        "0.95": 0.0,
+        "0.99": 0.0,
+        "1.0": 0.348
+      },
+      "NoOfLettersInURL": {
+        "0.0": 0.0,
+        "0.01": 4.0,
+        "0.05": 6.0,
+        "0.25": 10.0,
+        "0.5": 15.0,
+        "0.75": 20.0,
+        "0.95": 48.0,
+        "0.99": 103.0,
+        "1.0": 5191.0
+      },
+      "LetterRatioInURL": {
+        "0.0": 0.0,
+        "0.01": 0.231,
+        "0.05": 0.316,
+        "0.25": 0.435,
+        "0.5": 0.519,
+        "0.75": 0.6,
+        "0.95": 0.731,
+        "0.99": 0.786,
+        "1.0": 0.926
+      },
+      "NoOfDegitsInURL": {
+        "0.0": 0.0,
+        "0.01": 0.0,
+        "0.05": 0.0,
+        "0.25": 0.0,
+        "0.5": 0.0,
+        "0.75": 0.0,
+        "0.95": 10.0,
+        "0.99": 26.0,
+        "1.0": 2011.0
+      },
+      "DegitRatioInURL": {
+        "0.0": 0.0,
+        "0.01": 0.0,
+        "0.05": 0.0,
+        "0.25": 0.0,
+        "0.5": 0.0,
+        "0.75": 0.0,
+        "0.95": 0.186,
+        "0.99": 0.345,
+        "1.0": 0.684
+      },
+      "NoOfEqualsInURL": {
+        "0.0": 0.0,
+        "0.01": 0.0,
+        "0.05": 0.0,
+        "0.25": 0.0,
+        "0.5": 0.0,
+        "0.75": 0.0,
+        "0.95": 0.0,
+        "0.99": 2.0,
+        "1.0": 163.0
+      },
+      "NoOfQMarkInURL": {
+        "0.0": 0.0,
+        "0.01": 0.0,
+        "0.05": 0.0,
+        "0.25": 0.0,
+        "0.5": 0.0,
+        "0.75": 0.0,
+        "0.95": 0.0,
+        "0.99": 1.0,
+        "1.0": 4.0
+      },
+      "NoOfAmpersandInURL": {
+        "0.0": 0.0,
+        "0.01": 0.0,
+        "0.05": 0.0,
+        "0.25": 0.0,
+        "0.5": 0.0,
+        "0.75": 0.0,
+        "0.95": 0.0,
+        "0.99": 0.0,
+        "1.0": 149.0
+      },
+      "NoOfOtherSpecialCharsInURL": {
+        "0.0": 0.0,
+        "0.01": 1.0,
+        "0.05": 1.0,
+        "0.25": 1.0,
+        "0.5": 1.0,
+        "0.75": 3.0,
+        "0.95": 7.0,
+        "0.99": 13.0,
+        "1.0": 445.0
+      },
+      "SpacialCharRatioInURL": {
+        "0.0": 0.0,
+        "0.01": 0.027,
+        "0.05": 0.031,
+        "0.25": 0.038,
+        "0.5": 0.05,
+        "0.75": 0.085,
+        "0.95": 0.129,
+        "0.99": 0.158,
+        "1.0": 0.397
+      },
+      "IsHTTPS": {
+        "0.0": 0.0,
+        "0.01": 0.0,
+        "0.05": 0.0,
+        "0.25": 1.0,
+        "0.5": 1.0,
+        "0.75": 1.0,
+        "0.95": 1.0,
+        "0.99": 1.0,
+        "1.0": 1.0
+      }
+    },
+    "record_level_union_oor_rate": 0.0007692307692307692,
+    "record_level_multi_oor_2_rate": 0.0,
+    "record_level_multi_oor_3_rate": 0.0,
+    "oor_feature_count_distribution": {
+      "0": 1299,
+      "1": 1
+    },
+    "theoretical_distinction": "Univariate bounding box analysis checks whether individual feature values fall outside 1D training extremes [min_f, max_f]. A sample can satisfy all 18 univariate bounds while residing in an empty or unpopulated region of the joint 18-dimensional feature space. Univariate range satisfaction is a necessary but not sufficient condition for in-distribution coverage."
+  },
+  "factor_b_domain_grouped_lexical_probe": {
+    "classification": "DIAGNOSTIC_ONLY_STATISTICAL_FIT",
+    "description": "Empirical out-of-fold baseline measuring linear separability under domain-disjoint grouping. This probe is strictly an observational diagnostic fit and is NOT an E0/E4 candidate or retraining.",
+    "validation_scheme": "StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42) grouped by PSL registered_domain",
+    "fold_diagnostics": [
+      {
+        "fold_index": 0,
+        "train_samples": 1040,
+        "val_samples": 260,
+        "val_legitimate_count": 130,
+        "val_phishing_count": 130,
+        "val_domain_groups_count": 161,
+        "domain_leakage": 0
+      },
+      {
+        "fold_index": 1,
+        "train_samples": 1040,
+        "val_samples": 260,
+        "val_legitimate_count": 130,
+        "val_phishing_count": 130,
+        "val_domain_groups_count": 162,
+        "domain_leakage": 0
+      },
+      {
+        "fold_index": 2,
+        "train_samples": 1040,
+        "val_samples": 260,
+        "val_legitimate_count": 130,
+        "val_phishing_count": 130,
+        "val_domain_groups_count": 162,
+        "domain_leakage": 0
+      },
+      {
+        "fold_index": 3,
+        "train_samples": 1040,
+        "val_samples": 260,
+        "val_legitimate_count": 130,
+        "val_phishing_count": 130,
+        "val_domain_groups_count": 162,
+        "domain_leakage": 0
+      },
+      {
+        "fold_index": 4,
+        "train_samples": 1040,
+        "val_samples": 260,
+        "val_legitimate_count": 130,
+        "val_phishing_count": 130,
+        "val_domain_groups_count": 162,
+        "domain_leakage": 0
+      }
+    ],
+    "out_of_fold_metrics": {
+      "roc_auc": 0.9406508875739645,
+      "pr_auc": 0.948265861743334,
+      "threshold_0_50": {
+        "phishing_recall": 0.8507692307692307,
+        "legitimate_fpr": 0.12923076923076923,
+        "macro_f1": 0.8607553062998607
+      },
+      "threshold_0_75": {
+        "phishing_recall": 0.7276923076923076,
+        "legitimate_fpr": 0.03538461538461538,
+        "macro_f1": 0.8439641741743904
+      }
+    }
+  },
+  "factor_c_class_conditional_feature_overlap": {
+    "features": {
+      "URLLength": {
+        "wasserstein_inter_class_w1": 6.706153846153814,
+        "wasserstein_intra_class_legit_w1": 2.8769230769230756,
+        "wasserstein_intra_class_phish_w1": 4.424615384615393,
+        "correlation_with_class_label": {
+          "pearson_r": -0.07629537090818099,
+          "pearson_pvalue": 0.005919007656286245,
+          "spearman_rho": -0.07961114415283291,
+          "spearman_pvalue": 0.004076002631639177
+        }
+      },
+      "DomainLength": {
+        "wasserstein_inter_class_w1": 9.510769230769231,
+        "wasserstein_intra_class_legit_w1": 0.5538461538461535,
+        "wasserstein_intra_class_phish_w1": 1.1015384615384618,
+        "correlation_with_class_label": {
+          "pearson_r": -0.5228111025286307,
+          "pearson_pvalue": 4.298248833636017e-92,
+          "spearman_rho": -0.5154414292697422,
+          "spearman_pvalue": 3.906329589599625e-89
+        }
+      },
+      "IsDomainIP": {
+        "wasserstein_inter_class_w1": 0.006153846153846176,
+        "wasserstein_intra_class_legit_w1": 0.0,
+        "wasserstein_intra_class_phish_w1": 0.0,
+        "correlation_with_class_label": {
+          "pearson_r": -0.055555555555555566,
+          "pearson_pvalue": 0.045209076083096864,
+          "spearman_rho": -0.055555555555555546,
+          "spearman_pvalue": 0.045209076083096954
+        }
+      },
+      "TLDLength": {
+        "wasserstein_inter_class_w1": 0.7107692307692309,
+        "wasserstein_intra_class_legit_w1": 0.030769230769230826,
+        "wasserstein_intra_class_phish_w1": 0.09230769230769235,
+        "correlation_with_class_label": {
+          "pearson_r": -0.4007141752496758,
+          "pearson_pvalue": 2.546627290927897e-51,
+          "spearman_rho": -0.47517448191566447,
+          "spearman_pvalue": 3.4378498617837508e-74
+        }
+      },
+      "NoOfSubDomain": {
+        "wasserstein_inter_class_w1": 0.13846153846153847,
+        "wasserstein_intra_class_legit_w1": 0.01538461538461533,
+        "wasserstein_intra_class_phish_w1": 0.05230769230769228,
+        "correlation_with_class_label": {
+          "pearson_r": 0.11882673994668771,
+          "pearson_pvalue": 1.7432808723443903e-05,
+          "spearman_rho": 0.12596648645592684,
+          "spearman_pvalue": 5.224266958734486e-06
+        }
+      },
+      "HasObfuscation": {
+        "wasserstein_inter_class_w1": 0.006153846153846176,
+        "wasserstein_intra_class_legit_w1": 0.0,
+        "wasserstein_intra_class_phish_w1": 0.0,
+        "correlation_with_class_label": {
+          "pearson_r": -0.03934447376823169,
+          "pearson_pvalue": 0.1562580705674889,
+          "spearman_rho": -0.03934447376823168,
+          "spearman_pvalue": 0.1562580705674882
+        }
+      },
+      "NoOfObfuscatedChar": {
+        "wasserstein_inter_class_w1": 0.49846153846153396,
+        "wasserstein_intra_class_legit_w1": 0.009230769230769265,
+        "wasserstein_intra_class_phish_w1": 0.43384615384615544,
+        "correlation_with_class_label": {
+          "pearson_r": -0.048325151604973096,
+          "pearson_pvalue": 0.08155576378968445,
+          "spearman_rho": -0.039465292845641105,
+          "spearman_pvalue": 0.15498950716238913
+        }
+      },
+      "ObfuscationRatio": {
+        "wasserstein_inter_class_w1": 0.0009476923076923014,
+        "wasserstein_intra_class_legit_w1": 6.153846153846182e-06,
+        "wasserstein_intra_class_phish_w1": 0.0005476923076923098,
+        "correlation_with_class_label": {
+          "pearson_r": -0.04631292737137059,
+          "pearson_pvalue": 0.09509247881412003,
+          "spearman_rho": -0.039404757390259414,
+          "spearman_pvalue": 0.15562413104270578
+        }
+      },
+      "NoOfLettersInURL": {
+        "wasserstein_inter_class_w1": 5.095384615384601,
+        "wasserstein_intra_class_legit_w1": 2.5599999999999983,
+        "wasserstein_intra_class_phish_w1": 3.74769230769231,
+        "correlation_with_class_label": {
+          "pearson_r": -0.0718896691266547,
+          "pearson_pvalue": 0.009517574725761736,
+          "spearman_rho": -0.0941267627340461,
+          "spearman_pvalue": 0.000678629007986315
+        }
+      },
+      "LetterRatioInURL": {
+        "wasserstein_inter_class_w1": 0.026349230769230767,
+        "wasserstein_intra_class_legit_w1": 0.011415384615384617,
+        "wasserstein_intra_class_phish_w1": 0.019787692307692308,
+        "correlation_with_class_label": {
+          "pearson_r": -0.11640062979418891,
+          "pearson_pvalue": 2.5860510201070187e-05,
+          "spearman_rho": -0.11339076855546407,
+          "spearman_pvalue": 4.1736321435546354e-05
+        }
+      },
+      "NoOfDegitsInURL": {
+        "wasserstein_inter_class_w1": 4.546153846153841,
+        "wasserstein_intra_class_legit_w1": 0.23384615384615415,
+        "wasserstein_intra_class_phish_w1": 1.8430769230769242,
+        "correlation_with_class_label": {
+          "pearson_r": -0.23394410369555982,
+          "pearson_pvalue": 1.2773982130032369e-17,
+          "spearman_rho": -0.42123633486219275,
+          "spearman_pvalue": 4.601555997115685e-57
+        }
+      },
+      "DegitRatioInURL": {
+        "wasserstein_inter_class_w1": 0.07901692307692307,
+        "wasserstein_intra_class_legit_w1": 0.004046153846153847,
+        "wasserstein_intra_class_phish_w1": 0.014061538461538459,
+        "correlation_with_class_label": {
+          "pearson_r": -0.420572842628219,
+          "pearson_pvalue": 7.159865528733019e-57,
+          "spearman_rho": -0.4442650753869895,
+          "spearman_pvalue": 5.3235843266778756e-64
+        }
+      },
+      "NoOfEqualsInURL": {
+        "wasserstein_inter_class_w1": 0.27076923076923054,
+        "wasserstein_intra_class_legit_w1": 0.08923076923076922,
+        "wasserstein_intra_class_phish_w1": 0.03384615384615397,
+        "correlation_with_class_label": {
+          "pearson_r": 0.1791342154963262,
+          "pearson_pvalue": 7.756421393648701e-11,
+          "spearman_rho": 0.3109741913225797,
+          "spearman_pvalue": 1.5235584462467755e-30
+        }
+      },
+      "NoOfQMarkInURL": {
+        "wasserstein_inter_class_w1": 0.24153846153846148,
+        "wasserstein_intra_class_legit_w1": 0.055384615384615365,
+        "wasserstein_intra_class_phish_w1": 0.009230769230769265,
+        "correlation_with_class_label": {
+          "pearson_r": 0.30526304948849736,
+          "pearson_pvalue": 1.9356249958971466e-29,
+          "spearman_rho": 0.30865941339758746,
+          "spearman_pvalue": 4.2978468972159764e-30
+        }
+      },
+      "NoOfAmpersandInURL": {
+        "wasserstein_inter_class_w1": 0.026153846153845972,
+        "wasserstein_intra_class_legit_w1": 0.024615384615384595,
+        "wasserstein_intra_class_phish_w1": 0.021538461538461617,
+        "correlation_with_class_label": {
+          "pearson_r": -0.012491816875551027,
+          "pearson_pvalue": 0.6527225892720993,
+          "spearman_rho": 0.005118990136219124,
+          "spearman_pvalue": 0.8537063574557068
+        }
+      },
+      "NoOfOtherSpecialCharsInURL": {
+        "wasserstein_inter_class_w1": 0.4830769230769223,
+        "wasserstein_intra_class_legit_w1": 0.20615384615384635,
+        "wasserstein_intra_class_phish_w1": 0.4461538461538467,
+        "correlation_with_class_label": {
+          "pearson_r": -0.027007108597651725,
+          "pearson_pvalue": 0.3305553387961354,
+          "spearman_rho": 0.0021615446983971,
+          "spearman_pvalue": 0.9379388437095962
+        }
+      },
+      "SpacialCharRatioInURL": {
+        "wasserstein_inter_class_w1": 0.019153846153846153,
+        "wasserstein_intra_class_legit_w1": 0.0031046153846153854,
+        "wasserstein_intra_class_phish_w1": 0.0020338461538461534,
+        "correlation_with_class_label": {
+          "pearson_r": 0.2983452550555327,
+          "pearson_pvalue": 3.9040185330635635e-28,
+          "spearman_rho": 0.30913157466415897,
+          "spearman_pvalue": 3.481033776352487e-30
+        }
+      },
+      "IsHTTPS": {
+        "wasserstein_inter_class_w1": 0.20923076923076922,
+        "wasserstein_intra_class_legit_w1": 0.0,
+        "wasserstein_intra_class_phish_w1": 0.043076923076923096,
+        "correlation_with_class_label": {
+          "pearson_r": 0.3418164536304662,
+          "pearson_pvalue": 6.151538281036922e-37,
+          "spearman_rho": 0.34181645363046603,
+          "spearman_pvalue": 6.151538281037842e-37
+        }
+      }
+    },
+    "key_features_summary": {
+      "URLLength": {
+        "wasserstein_inter_class_w1": 6.706153846153814,
+        "wasserstein_intra_class_legit_w1": 2.8769230769230756,
+        "wasserstein_intra_class_phish_w1": 4.424615384615393,
+        "correlation_with_class_label": {
+          "pearson_r": -0.07629537090818099,
+          "pearson_pvalue": 0.005919007656286245,
+          "spearman_rho": -0.07961114415283291,
+          "spearman_pvalue": 0.004076002631639177
+        }
+      },
+      "NoOfOtherSpecialCharsInURL": {
+        "wasserstein_inter_class_w1": 0.4830769230769223,
+        "wasserstein_intra_class_legit_w1": 0.20615384615384635,
+        "wasserstein_intra_class_phish_w1": 0.4461538461538467,
+        "correlation_with_class_label": {
+          "pearson_r": -0.027007108597651725,
+          "pearson_pvalue": 0.3305553387961354,
+          "spearman_rho": 0.0021615446983971,
+          "spearman_pvalue": 0.9379388437095962
+        }
+      },
+      "SpacialCharRatioInURL": {
+        "wasserstein_inter_class_w1": 0.019153846153846153,
+        "wasserstein_intra_class_legit_w1": 0.0031046153846153854,
+        "wasserstein_intra_class_phish_w1": 0.0020338461538461534,
+        "correlation_with_class_label": {
+          "pearson_r": 0.2983452550555327,
+          "pearson_pvalue": 3.9040185330635635e-28,
+          "spearman_rho": 0.30913157466415897,
+          "spearman_pvalue": 3.481033776352487e-30
+        }
+      }
+    }
+  },
+  "factor_d_ensemble_structure_and_augmentation": {
+    "augmentation_scale_in_e4": {
+      "total_training_samples": 170615,
+      "benign_augmentation_samples": 77,
+      "base_phiusiil_samples": 170538,
+      "augmentation_percentage_of_train": 0.0451,
+      "raw_m1_2_2_corpus_total": 119,
+      "allocated_to_train_split": 77,
+      "allocated_to_val_and_test_splits": 42,
+      "finding": "Candidate E4 was trained on 170,615 total instances containing only 77 augmented benign URLs (0.045%). This extreme numerical imbalance meant the benign signal was diluted across the 100 bootstrap estimators, explaining why E4 exhibits near-identical decision tree geometry to E0."
+    },
+    "ensemble_structural_comparison_100_trees": {
+      "tree_depth": {
+        "e0": {
+          "mean": 24.18,
+          "std": 2.467306223394251,
+          "min": 19,
+          "max": 34
+        },
+        "e4": {
+          "mean": 24.26,
+          "std": 2.3221541723150083,
+          "min": 20,
+          "max": 32
+        }
+      },
+      "node_count": {
+        "e0": {
+          "total": 129678,
+          "mean": 1296.78,
+          "std": 105.34928381341754,
+          "min": 1125,
+          "max": 1577
+        },
+        "e4": {
+          "total": 147430,
+          "mean": 1474.3,
+          "std": 105.883473686879,
+          "min": 1255,
+          "max": 1699
+        }
+      },
+      "leaf_count": {
+        "e0": {
+          "total": 64889,
+          "mean": 648.89,
+          "std": 52.67464190670877,
+          "min": 563,
+          "max": 789
+        },
+        "e4": {
+          "total": 73765,
+          "mean": 737.65,
+          "std": 52.9417368434395,
+          "min": 628,
+          "max": 850
+        }
+      }
+    }
+  }
+}
