@@ -1,0 +1,44 @@
+name: Phase 7 Parquet cache
+
+on:
+  pull_request:
+    branches: [phase-7-m6-operational-readiness-and-diagnostics]
+    paths:
+      - '.github/workflows/phase7-parquet.yml'
+      - 'experiments/phase7/requirements-parquet.txt'
+      - 'experiments/phase7/evaluation/**'
+      - 'experiments/phase7/tests/test_stage3_feature_cache.py'
+      - 'src/features.py'
+  push:
+    branches: [phase-7-m6-operational-readiness-and-diagnostics]
+    paths:
+      - '.github/workflows/phase7-parquet.yml'
+      - 'experiments/phase7/requirements-parquet.txt'
+      - 'experiments/phase7/evaluation/**'
+      - 'experiments/phase7/tests/test_stage3_feature_cache.py'
+      - 'src/features.py'
+
+permissions:
+  contents: read
+
+jobs:
+  parquet:
+    name: Real Parquet cache (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: experiments/phase7/requirements-parquet.txt
+      - name: Install Phase 7 cache dependencies
+        run: python -m pip install 'pandas>=2.0.0,<4.0.0' -r experiments/phase7/requirements-parquet.txt
+      - name: Require a working PyArrow install and run cache tests
+        run: |
+          python -c "import pyarrow.parquet"
+          python -m unittest discover -s experiments/phase7/tests -p test_stage3_feature_cache.py -v

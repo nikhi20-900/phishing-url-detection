@@ -46,6 +46,7 @@ os.environ.setdefault("MPLCONFIGDIR", "/tmp/matplotlib")
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT))
 
+from experiments.phase7.evaluation.stage3_feature_cache import load_or_build_features
 from src.features import FEATURE_NAMES, extract_url_features
 from src.psl_snapshot import extract_psl_registered_domain, extract_fqdn, get_psl_snapshot_metadata
 from experiments.phase7.evaluation.m6_diagnostics_utils import (
@@ -753,6 +754,8 @@ def run_m6_6_multi_benchmark_evaluation(
     internal_df: pd.DataFrame,
     hist_df: pd.DataFrame,
     m5_df: pd.DataFrame,
+    *,
+    extractor_sha: str,
 ) -> Dict[str, Any]:
     """
     Section M6.6: Multi-Benchmark Cross-Generalisation.
@@ -770,15 +773,14 @@ def run_m6_6_multi_benchmark_evaluation(
     print("  Processing Holdout 1: Internal Test (34,092 rows)...")
     tmp_dir = Path(os.environ.get("TMPDIR", "/tmp"))
     int_feats_extracted_cache = tmp_dir / "cache_m6_stage3_internal_test_extracted.parquet"
-    if int_feats_extracted_cache.exists():
-        int_feats_extracted = pd.read_parquet(int_feats_extracted_cache)
-    else:
-        print("    Extracting features for internal_test URLs via extract_url_features...")
-        int_feats_extracted = pd.DataFrame([extract_url_features(u) for u in internal_df["url"]])[FEATURE_NAMES]
-        try:
-            int_feats_extracted.to_parquet(int_feats_extracted_cache)
-        except Exception:
-            pass
+    int_feats_extracted = load_or_build_features(
+        int_feats_extracted_cache,
+        source_id="internal_test",
+        urls=internal_df["url"],
+        extractor_sha=extractor_sha,
+        feature_names=FEATURE_NAMES,
+        extract=extract_url_features,
+    )
 
     track1_internal = evaluate_single_holdout_track(
         holdout_name="internal_test",
@@ -803,15 +805,14 @@ def run_m6_6_multi_benchmark_evaluation(
     # 2. Historical External Benchmark (1,047 rows)
     print("  Processing Holdout 2: Historical External Benchmark (1,047 rows)...")
     hist_feats_cache = tmp_dir / "cache_m6_stage3_historical_extracted.parquet"
-    if hist_feats_cache.exists():
-        hist_feats = pd.read_parquet(hist_feats_cache)
-    else:
-        print("    Extracting features for historical external URLs...")
-        hist_feats = pd.DataFrame([extract_url_features(u) for u in hist_df["url"]])[FEATURE_NAMES]
-        try:
-            hist_feats.to_parquet(hist_feats_cache)
-        except Exception:
-            pass
+    hist_feats = load_or_build_features(
+        hist_feats_cache,
+        source_id="historical_external",
+        urls=hist_df["url"],
+        extractor_sha=extractor_sha,
+        feature_names=FEATURE_NAMES,
+        extract=extract_url_features,
+    )
 
     eval_historical = evaluate_single_holdout_track(
         holdout_name="historical_external",
@@ -825,15 +826,14 @@ def run_m6_6_multi_benchmark_evaluation(
     # 3. M5.1 Qualified External Benchmark (1,300 rows)
     print("  Processing Holdout 3: M5.1 Qualified External Benchmark (1,300 rows)...")
     m5_feats_cache = tmp_dir / "cache_m6_stage3_m5_1_extracted.parquet"
-    if m5_feats_cache.exists():
-        m5_feats = pd.read_parquet(m5_feats_cache)
-    else:
-        print("    Extracting features for M5.1 qualified URLs...")
-        m5_feats = pd.DataFrame([extract_url_features(u) for u in m5_df["url"]])[FEATURE_NAMES]
-        try:
-            m5_feats.to_parquet(m5_feats_cache)
-        except Exception:
-            pass
+    m5_feats = load_or_build_features(
+        m5_feats_cache,
+        source_id="m5_1_qualified_external",
+        urls=m5_df["url"],
+        extractor_sha=extractor_sha,
+        feature_names=FEATURE_NAMES,
+        extract=extract_url_features,
+    )
 
     eval_m5 = evaluate_single_holdout_track(
         holdout_name="m5_1_qualified_external",
@@ -994,15 +994,14 @@ def main():
     # Extract or load M5.1 benchmark features
     tmp_dir = Path(os.environ.get("TMPDIR", "/tmp"))
     m5_feats_cache = tmp_dir / "cache_m6_stage3_m5_1_extracted.parquet"
-    if m5_feats_cache.exists():
-        m5_feats = pd.read_parquet(m5_feats_cache)
-    else:
-        print("Extracting features for M5.1 benchmark...")
-        m5_feats = pd.DataFrame([extract_url_features(u) for u in m5_df["url"]])[FEATURE_NAMES]
-        try:
-            m5_feats.to_parquet(m5_feats_cache)
-        except Exception:
-            pass
+    m5_feats = load_or_build_features(
+        m5_feats_cache,
+        source_id="m5_1_qualified_external",
+        urls=m5_df["url"],
+        extractor_sha=pre_hashes["features_src"],
+        feature_names=FEATURE_NAMES,
+        extract=extract_url_features,
+    )
 
     # Step 5: Run M6.4 Stratified and Sector Error Analysis
     m64 = run_m6_4_stratified_sector_evaluation(e0_clf, e4_clf, m5_df, m5_feats)
@@ -1011,7 +1010,9 @@ def main():
     m65 = run_m6_5_attribution_disentanglement(train_df, m5_df, m5_feats, e0_clf, e4_clf)
 
     # Step 7: Run M6.6 Multi-Benchmark Cross-Generalisation
-    m66 = run_m6_6_multi_benchmark_evaluation(e0_clf, e4_clf, int_df, hist_df, m5_df)
+    m66 = run_m6_6_multi_benchmark_evaluation(
+        e0_clf, e4_clf, int_df, hist_df, m5_df, extractor_sha=pre_hashes["features_src"]
+    )
 
     # Step 8: Run M6.7 Bayesian Operational Reliability
     m67 = run_m6_7_bayesian_reliability(m66)
