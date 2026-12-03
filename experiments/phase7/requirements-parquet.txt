@@ -1,0 +1,2 @@
+# Optional for Phase 7 diagnostic caching and real-cache tests only.
+pyarrow==26.0.1
