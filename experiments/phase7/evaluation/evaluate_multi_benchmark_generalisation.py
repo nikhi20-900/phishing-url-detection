@@ -12,7 +12,7 @@ Executes sections M6.4, M6.5, M6.6, and M6.7:
 
 Strict Governance Invariants:
 - Zero model retraining, tuning, reweighting, threshold modification, or promotion.
-- Pre-flight and post-flight cryptographic SHA-256 assertions on E0, E4, and all benchmark files.
+- Pre-flight and post-flight cryptographic SHA-256 assertions on E0, E4, all benchmark files, and the feature extractor.
 - Read-only execution mode.
 """
 
@@ -120,7 +120,7 @@ def verify_preflight_integrity() -> Dict[str, str]:
 
 
 def verify_postflight_integrity(pre_hashes: Dict[str, str]) -> None:
-    """Assert byte-for-byte immutability of models and benchmarks after execution."""
+    """Verify the models, datasets, and feature extractor against pre-flight hashes."""
     print("=" * 80)
     print("STAGE 3 POST-FLIGHT INTEGRITY AUDIT")
     print("=" * 80)
@@ -130,6 +130,7 @@ def verify_postflight_integrity(pre_hashes: Dict[str, str]) -> None:
     post_internal = compute_sha256(INTERNAL_TEST_PATH)
     post_hist = compute_sha256(HISTORICAL_EXT_PATH)
     post_m5 = compute_sha256(M5_1_BENCHMARK_PATH)
+    post_features = compute_sha256(FEATURES_SRC_PATH)
 
     assert post_e0 == pre_hashes["e0"], "CRITICAL: Control model E0 modified during execution!"
     assert post_e4 == pre_hashes["e4"], "CRITICAL: Candidate model E4 modified during execution!"
@@ -137,7 +138,9 @@ def verify_postflight_integrity(pre_hashes: Dict[str, str]) -> None:
     assert post_internal == pre_hashes["internal_test"], "CRITICAL: internal_test.csv modified during execution!"
     assert post_hist == pre_hashes["historical_external"], "CRITICAL: historical external modified during execution!"
     assert post_m5 == pre_hashes["m5_1_qualified_external"], "CRITICAL: m5_1 benchmark modified during execution!"
-    print("[PASS] Post-flight integrity confirmed. All models and benchmarks remain 100% byte-for-byte immutable.")
+    if post_features != pre_hashes["features_src"]:
+        raise RuntimeError("CRITICAL: features.py modified during execution!")
+    print("[PASS] Post-flight integrity confirmed for models, datasets, and the feature extractor.")
 
 
 def audit_domain_overlap() -> Dict[str, Any]:
