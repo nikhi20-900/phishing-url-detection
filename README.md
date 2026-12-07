@@ -12,9 +12,6 @@
 [![scikit-learn](https://img.shields.io/badge/scikit--learn-v1.9.0-orange.svg)](https://scikit-learn.org/)
 [![SHAP](https://img.shields.io/badge/Explainable_AI-SHAP-brightgreen.svg)](https://shap.readthedocs.io/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-v1.62-red.svg)](https://streamlit.io/)
-[![Tests](https://img.shields.io/badge/Tests-229%20Passed-success.svg)]()
-[![Test Accuracy](https://img.shields.io/badge/Test_Accuracy-99.72%25-blue.svg)]()
-[![ROC-AUC](https://img.shields.io/badge/ROC--AUC-0.9982-blueviolet.svg)]()
 
 An end-to-end phishing URL research and analysis system. It combines strict URL parsing, 18-feature extraction, a frozen Random Forest inference pipeline, local SHAP explanations, CLI and Streamlit interfaces, domain-separated evaluation, external stress testing, and provenance-first legitimate URL collection. The repository also documents known generalization limits and protects its frozen model and quarantined external benchmark.
 
