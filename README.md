@@ -1,5 +1,12 @@
 # Phishing URL Detection: Machine Learning and Explainable AI
 
+> **At a glance:** A research prototype that classifies URLs using lexical features and explains predictions with SHAP. It includes a CLI and Streamlit interface.
+>
+> **Results in context:** The README reports 99.72% accuracy on a random stratified holdout of the PhiUSIIL dataset. That number is dataset- and split-specific. Preliminary external testing found a substantial generalization gap, including a reported high false-positive rate on legitimate deep links that requires further verification. This is not evidence of production performance.
+>
+> [Setup](#9-installation-and-environment-setup) · [Model evaluation](#4-dataset-description-and-model-performance) · [External validation](#44-external-validation--false-negative-analysis-phase-4) · [Limitations](#13-limitations-and-responsible-use)
+
+
 [![Python](https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.12-blue.svg)](https://www.python.org/)
 [![CI](https://github.com/nikhi20-900/phishing-url-detection/actions/workflows/ci.yml/badge.svg)](https://github.com/nikhi20-900/phishing-url-detection/actions)
 [![scikit-learn](https://img.shields.io/badge/scikit--learn-v1.9.0-orange.svg)](https://scikit-learn.org/)
