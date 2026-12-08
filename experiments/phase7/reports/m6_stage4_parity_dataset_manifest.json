@@ -1,0 +1,94 @@
+{
+  "feature_names": [
+    "URLLength",
+    "DomainLength",
+    "IsDomainIP",
+    "TLDLength",
+    "NoOfSubDomain",
+    "HasObfuscation",
+    "NoOfObfuscatedChar",
+    "ObfuscationRatio",
+    "NoOfLettersInURL",
+    "LetterRatioInURL",
+    "NoOfDegitsInURL",
+    "DegitRatioInURL",
+    "NoOfEqualsInURL",
+    "NoOfQMarkInURL",
+    "NoOfAmpersandInURL",
+    "NoOfOtherSpecialCharsInURL",
+    "SpacialCharRatioInURL",
+    "IsHTTPS"
+  ],
+  "class_mapping": {
+    "0": "phishing",
+    "1": "legitimate"
+  },
+  "extractor_sha256": "f581fd8e38640623e0831767baf242424b5b18262ea7532a533d916d2faabe68",
+  "builder_sha256": "aa39f07e61f9c2e9e9c0cc738b41c98891c4fd5ef4a82ee093e9238795a4063c",
+  "registered_domain_audit": {
+    "phase7_m2_resolver_sha256": "70ad11f65b1397d5766b650932ead82e3dc37420dfe183e9296ebbf120fb33cf",
+    "curated_psl_version": "2026-11-19-v1",
+    "curated_psl_sha256": "b0d5cb93643a1740416c591fcd0d7c0ba4dc2f044bd05378bfa990e4e5cbb555",
+    "pairwise_overlap_counts": {
+      "train/val": {
+        "phase7_m2": 0,
+        "curated_psl": 0
+      },
+      "train/internal_test": {
+        "phase7_m2": 0,
+        "curated_psl": 0
+      },
+      "val/internal_test": {
+        "phase7_m2": 0,
+        "curated_psl": 0
+      }
+    }
+  },
+  "splits": {
+    "train": {
+      "input_rows": 170615,
+      "output_rows": 170615,
+      "class_counts": {
+        "0": 76092,
+        "1": 94523
+      },
+      "rejected_rows_by_reason": {},
+      "registered_domain_count": 121217,
+      "snapshot_registered_domain_count": 133739,
+      "input_file": "train.csv",
+      "input_sha256": "9297458d03841fbe9c32bae7c4ad323e1b3f0b221c0c755f912350808d0c6892",
+      "output_file": "train.csv",
+      "output_sha256": "0c9035cf7cdfb4e3b8e3e456f3147e7f432b0163428c739a343040e2ea25ca96"
+    },
+    "val": {
+      "input_rows": 30782,
+      "output_rows": 30782,
+      "class_counts": {
+        "0": 10548,
+        "1": 20234
+      },
+      "rejected_rows_by_reason": {},
+      "registered_domain_count": 25974,
+      "snapshot_registered_domain_count": 26080,
+      "input_file": "val.csv",
+      "input_sha256": "132e1db3ef90056b55039bb90386d538f1fd3e644e90cc0546250a2c2d5de578",
+      "output_file": "val.csv",
+      "output_sha256": "6f1f3d539b352101db12b7bb4657eda805e53555a29530d87d45d33d500dde87"
+    },
+    "internal_test": {
+      "input_rows": 34092,
+      "output_rows": 34092,
+      "class_counts": {
+        "0": 13880,
+        "1": 20212
+      },
+      "rejected_rows_by_reason": {},
+      "registered_domain_count": 25978,
+      "snapshot_registered_domain_count": 26277,
+      "input_file": "internal_test.csv",
+      "input_sha256": "ce004e9d8e65ea8c09175d904d4a5fee0442acc4b127af6a98f58ae0aed0e2cf",
+      "output_file": "internal_test.csv",
+      "output_sha256": "68a923fc60d45259b3c4e1c455052fbceba15787a5197c26756225752c61168f"
+    }
+  }
+}
