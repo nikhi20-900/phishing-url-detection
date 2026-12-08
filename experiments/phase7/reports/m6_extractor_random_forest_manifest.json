@@ -1,0 +1,129 @@
+{
+  "command": "python -m experiments.phase7.training.train_extractor_random_forest ../issue33-dataset ../issue35-candidate",
+  "runtime": {
+    "python": "3.12.16",
+    "scikit-learn": "1.8.0",
+    "numpy": "2.3.5",
+    "pandas": "2.2.3",
+    "joblib": "1.5.3",
+    "scipy": "1.17.0"
+  },
+  "candidate": {
+    "id": "extractor_random_forest",
+    "artifact": "rf_extractor_phase7.joblib",
+    "sha256": "99e41195d74c9a577e2ad97ab1a4d1c453ece5e76fac90d0077085bb75d5a203",
+    "model_class": "RandomForestClassifier",
+    "hyperparameters": {
+      "bootstrap": true,
+      "ccp_alpha": 0.0,
+      "class_weight": null,
+      "criterion": "gini",
+      "max_depth": null,
+      "max_features": "sqrt",
+      "max_leaf_nodes": null,
+      "max_samples": null,
+      "min_impurity_decrease": 0.0,
+      "min_samples_leaf": 1,
+      "min_samples_split": 2,
+      "min_weight_fraction_leaf": 0.0,
+      "monotonic_cst": null,
+      "n_estimators": 100,
+      "n_jobs": -1,
+      "oob_score": false,
+      "random_state": 42,
+      "verbose": 0,
+      "warm_start": false
+    }
+  },
+  "dataset_manifest_sha256": "824bf626f36499f91173aeb91f754fc7ab79535f5af897842727e7783e363f7e",
+  "extractor_sha256": "f581fd8e38640623e0831767baf242424b5b18262ea7532a533d916d2faabe68",
+  "feature_names": [
+    "URLLength",
+    "DomainLength",
+    "IsDomainIP",
+    "TLDLength",
+    "NoOfSubDomain",
+    "HasObfuscation",
+    "NoOfObfuscatedChar",
+    "ObfuscationRatio",
+    "NoOfLettersInURL",
+    "LetterRatioInURL",
+    "NoOfDegitsInURL",
+    "DegitRatioInURL",
+    "NoOfEqualsInURL",
+    "NoOfQMarkInURL",
+    "NoOfAmpersandInURL",
+    "NoOfOtherSpecialCharsInURL",
+    "SpacialCharRatioInURL",
+    "IsHTTPS"
+  ],
+  "class_mapping": {
+    "0": "phishing",
+    "1": "legitimate"
+  },
+  "splits_used": {
+    "train": {
+      "output_file": "train.csv",
+      "output_sha256": "0c9035cf7cdfb4e3b8e3e456f3147e7f432b0163428c739a343040e2ea25ca96",
+      "output_rows": 170615,
+      "class_counts": {
+        "0": 76092,
+        "1": 94523
+      }
+    },
+    "val": {
+      "output_file": "val.csv",
+      "output_sha256": "6f1f3d539b352101db12b7bb4657eda805e53555a29530d87d45d33d500dde87",
+      "output_rows": 30782,
+      "class_counts": {
+        "0": 10548,
+        "1": 20234
+      }
+    }
+  },
+  "baselines": {
+    "E0": {
+      "path": "models/random_forest_model.joblib",
+      "sha256_before_and_after": "95f09ddc7bda88bad29cf8329a5ee83f74079da24d4e916427e95524d02f39bb",
+      "original_sklearn_versions_from_warnings": [
+        "1.9.0"
+      ]
+    },
+    "E4": {
+      "path": "models/phase7_candidates/rf_augmented_e4.joblib",
+      "sha256_before_and_after": "0f872c0fa3d7f6bedfb5ed922355bb121f9c80d9bd2f991ad1cbb46be08c6f1b",
+      "original_sklearn_versions_from_warnings": [
+        "1.9.0"
+      ]
+    }
+  },
+  "validation": {
+    "threshold": 0.75,
+    "metrics": {
+      "E0": {
+        "true_positives": 10467,
+        "false_positives": 29,
+        "false_negatives": 81,
+        "true_negatives": 20205,
+        "phishing_recall": 0.992320819112628,
+        "legitimate_false_positive_rate": 0.0014332311950182861
+      },
+      "E4": {
+        "true_positives": 10442,
+        "false_positives": 11098,
+        "false_negatives": 106,
+        "true_negatives": 9136,
+        "phishing_recall": 0.9899507015547971,
+        "legitimate_false_positive_rate": 0.5484827518038944
+      },
+      "extractor_random_forest": {
+        "true_positives": 10416,
+        "false_positives": 21,
+        "false_negatives": 132,
+        "true_negatives": 20213,
+        "phishing_recall": 0.987485779294653,
+        "legitimate_false_positive_rate": 0.001037857072254621
+      }
+    }
+  }
+}
