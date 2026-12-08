@@ -1,0 +1,377 @@
+{
+  "threshold": 0.75,
+  "salt": "phase7-issue39-false-positive-audit-v1",
+  "external_rows": 100,
+  "matched_pairs": 51,
+  "internal_strata": {
+    "homepage": 20205,
+    "deep_path": 4,
+    "query_bearing": 22,
+    "single_path": 3
+  },
+  "blinded_archive_sample_sha256": "e0df807f5a1f3b8baaec2e61e53d10d833413701e9b79ff00f8394435d7aec00",
+  "source_label_and_url_hash_matches": 100,
+  "frozen_model_sha256": {
+    "E0": "95f09ddc7bda88bad29cf8329a5ee83f74079da24d4e916427e95524d02f39bb",
+    "E4": "0f872c0fa3d7f6bedfb5ed922355bb121f9c80d9bd2f991ad1cbb46be08c6f1b",
+    "extractor_random_forest": "99e41195d74c9a577e2ad97ab1a4d1c453ece5e76fac90d0077085bb75d5a203"
+  },
+  "candidate_original_sklearn_versions_from_warnings": [],
+  "max_single_vs_batch_score_difference": 0.0,
+  "groups": {
+    "deep_path/cleared": {
+      "external_rows": 25,
+      "external_median_score": 0.62,
+      "external_flagged": 0,
+      "matched_pairs": 1,
+      "matched_external_median_score": 0.62,
+      "internal_median_score": 0.99,
+      "internal_flagged": 1,
+      "feature_medians": {
+        "URLLength": {
+          "external": 52.0,
+          "internal": 45.0
+        },
+        "DomainLength": {
+          "external": 16.0,
+          "internal": 14.0
+        },
+        "IsDomainIP": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "TLDLength": {
+          "external": 3.0,
+          "internal": 3.0
+        },
+        "NoOfSubDomain": {
+          "external": 1.0,
+          "internal": 1.0
+        },
+        "HasObfuscation": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "NoOfObfuscatedChar": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "ObfuscationRatio": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "NoOfLettersInURL": {
+          "external": 35.0,
+          "internal": 23.0
+        },
+        "LetterRatioInURL": {
+          "external": 0.673,
+          "internal": 0.511
+        },
+        "NoOfDegitsInURL": {
+          "external": 0.0,
+          "internal": 4.0
+        },
+        "DegitRatioInURL": {
+          "external": 0.0,
+          "internal": 0.089
+        },
+        "NoOfEqualsInURL": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "NoOfQMarkInURL": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "NoOfAmpersandInURL": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "NoOfOtherSpecialCharsInURL": {
+          "external": 5.0,
+          "internal": 6.0
+        },
+        "SpacialCharRatioInURL": {
+          "external": 0.096,
+          "internal": 0.133
+        },
+        "IsHTTPS": {
+          "external": 1.0,
+          "internal": 1.0
+        }
+      }
+    },
+    "deep_path/flagged": {
+      "external_rows": 25,
+      "external_median_score": 1.0,
+      "external_flagged": 25,
+      "matched_pairs": 1,
+      "matched_external_median_score": 1.0,
+      "internal_median_score": 0.54,
+      "internal_flagged": 0,
+      "feature_medians": {
+        "URLLength": {
+          "external": 112.0,
+          "internal": 69.0
+        },
+        "DomainLength": {
+          "external": 20.0,
+          "internal": 12.0
+        },
+        "IsDomainIP": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "TLDLength": {
+          "external": 3.0,
+          "internal": 3.0
+        },
+        "NoOfSubDomain": {
+          "external": 1.0,
+          "internal": 1.0
+        },
+        "HasObfuscation": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "NoOfObfuscatedChar": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "ObfuscationRatio": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "NoOfLettersInURL": {
+          "external": 87.0,
+          "internal": 50.0
+        },
+        "LetterRatioInURL": {
+          "external": 0.777,
+          "internal": 0.725
+        },
+        "NoOfDegitsInURL": {
+          "external": 5.0,
+          "internal": 0.0
+        },
+        "DegitRatioInURL": {
+          "external": 0.045,
+          "internal": 0.0
+        },
+        "NoOfEqualsInURL": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "NoOfQMarkInURL": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "NoOfAmpersandInURL": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "NoOfOtherSpecialCharsInURL": {
+          "external": 12.0,
+          "internal": 7.0
+        },
+        "SpacialCharRatioInURL": {
+          "external": 0.107,
+          "internal": 0.101
+        },
+        "IsHTTPS": {
+          "external": 1.0,
+          "internal": 1.0
+        }
+      }
+    },
+    "homepage/cleared": {
+      "external_rows": 25,
+      "external_median_score": 0.44,
+      "external_flagged": 0,
+      "matched_pairs": 25,
+      "matched_external_median_score": 0.44,
+      "internal_median_score": 0.002408925836532459,
+      "internal_flagged": 0,
+      "feature_medians": {
+        "URLLength": {
+          "external": 30.0,
+          "internal": 28.0
+        },
+        "DomainLength": {
+          "external": 21.0,
+          "internal": 20.0
+        },
+        "IsDomainIP": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "TLDLength": {
+          "external": 3.0,
+          "internal": 3.0
+        },
+        "NoOfSubDomain": {
+          "external": 1.0,
+          "internal": 1.0
+        },
+        "HasObfuscation": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "NoOfObfuscatedChar": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "ObfuscationRatio": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "NoOfLettersInURL": {
+          "external": 16.0,
+          "internal": 15.0
+        },
+        "LetterRatioInURL": {
+          "external": 0.533,
+          "internal": 0.536
+        },
+        "NoOfDegitsInURL": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "DegitRatioInURL": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "NoOfEqualsInURL": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "NoOfQMarkInURL": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "NoOfAmpersandInURL": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "NoOfOtherSpecialCharsInURL": {
+          "external": 2.0,
+          "internal": 1.0
+        },
+        "SpacialCharRatioInURL": {
+          "external": 0.08,
+          "internal": 0.036
+        },
+        "IsHTTPS": {
+          "external": 1.0,
+          "internal": 1.0
+        }
+      }
+    },
+    "homepage/flagged": {
+      "external_rows": 25,
+      "external_median_score": 1.0,
+      "external_flagged": 25,
+      "matched_pairs": 24,
+      "matched_external_median_score": 1.0,
+      "internal_median_score": 0.002408925836532459,
+      "internal_flagged": 0,
+      "feature_medians": {
+        "URLLength": {
+          "external": 26.0,
+          "internal": 27.0
+        },
+        "DomainLength": {
+          "external": 17.0,
+          "internal": 19.0
+        },
+        "IsDomainIP": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "TLDLength": {
+          "external": 3.0,
+          "internal": 3.0
+        },
+        "NoOfSubDomain": {
+          "external": 1.0,
+          "internal": 1.0
+        },
+        "HasObfuscation": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "NoOfObfuscatedChar": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "ObfuscationRatio": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "NoOfLettersInURL": {
+          "external": 14.0,
+          "internal": 14.0
+        },
+        "LetterRatioInURL": {
+          "external": 0.551,
+          "internal": 0.519
+        },
+        "NoOfDegitsInURL": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "DegitRatioInURL": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "NoOfEqualsInURL": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "NoOfQMarkInURL": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "NoOfAmpersandInURL": {
+          "external": 0.0,
+          "internal": 0.0
+        },
+        "NoOfOtherSpecialCharsInURL": {
+          "external": 2.5,
+          "internal": 1.0
+        },
+        "SpacialCharRatioInURL": {
+          "external": 0.1015,
+          "internal": 0.0385
+        },
+        "IsHTTPS": {
+          "external": 1.0,
+          "internal": 1.0
+        }
+      }
+    }
+  },
+  "archived_page_review": {
+    "phreshphish_viewer_probe_count": 12,
+    "phreshphish_viewer_http_422_scan_limit": 12,
+    "wayback_probe_count": 24,
+    "wayback_probe_outcomes": {
+      "archive_http_503": 14,
+      "capture_outside_window": 1,
+      "no_archived_response": 9
+    },
+    "page_level_corroboration": {
+      "corroborated": 0,
+      "conflicting": 0,
+      "insufficient": 100
+    }
+  },
+  "training_legitimate_strata": {
+    "homepage": 94446,
+    "deep_path": 18,
+    "query_bearing": 59,
+    "single_path": 0
+  },
+  "normal_inference_scoring_matches": 100
+}
