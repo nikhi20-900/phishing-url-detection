@@ -3,9 +3,10 @@
 The candidate's inference path reproduced all 100 sampled decisions. The
 internal legitimate data provided 51 distinct-domain matches by URL stratum
 and scheme. Publisher metadata matched all 100 external sample records.
-Archived page review yielded no independently corroborated or conflicting
-labels, so the evidence is insufficient to qualify a new benign corpus from
-these records.
+Archived page review of this original sample yielded no independently
+corroborated or conflicting labels. The [archive follow-up and development
+pilot](m6_benign_evidence_pilot.md) records separate evidence from an accessible
+shard.
 
 ## Sample and scoring
 
