@@ -1,0 +1,167 @@
+{
+  "lock_sha256": "a8a6cb8bd9d6b3ac7bb4369561f489da7ff9d9b240ebbbd83973459632863f7b",
+  "threshold": 0.75,
+  "extraction_failures": {},
+  "coverage": 6000,
+  "total": 6000,
+  "decision": "FAIL",
+  "models": {
+    "E0": {
+      "tp": 992,
+      "fn": 8,
+      "fp": 4867,
+      "tn": 133,
+      "recall": 0.992,
+      "fpr": 0.9734,
+      "fpr_upper_95": 0.9770366444461609,
+      "recall_lower_95": 0.9856117750479081,
+      "by_stratum": {
+        "deep_path": {
+          "tp": 172,
+          "fn": 0,
+          "fp": 2733,
+          "tn": 2,
+          "recall": 1.0,
+          "fpr": 0.9992687385740402
+        },
+        "homepage": {
+          "tp": 118,
+          "fn": 5,
+          "fp": 766,
+          "tn": 112,
+          "recall": 0.959349593495935,
+          "fpr": 0.8724373576309795
+        },
+        "query_bearing": {
+          "tp": 96,
+          "fn": 0,
+          "fp": 9,
+          "tn": 0,
+          "recall": 1.0,
+          "fpr": 1.0
+        },
+        "single_path": {
+          "tp": 606,
+          "fn": 3,
+          "fp": 1359,
+          "tn": 19,
+          "recall": 0.9950738916256158,
+          "fpr": 0.9862119013062409
+        }
+      }
+    },
+    "E4": {
+      "tp": 987,
+      "fn": 13,
+      "fp": 4830,
+      "tn": 170,
+      "recall": 0.987,
+      "fpr": 0.966,
+      "fpr_upper_95": 0.9701127260800373,
+      "recall_lower_95": 0.9794107134700917,
+      "by_stratum": {
+        "deep_path": {
+          "tp": 172,
+          "fn": 0,
+          "fp": 2701,
+          "tn": 34,
+          "recall": 1.0,
+          "fpr": 0.9875685557586837
+        },
+        "homepage": {
+          "tp": 120,
+          "fn": 3,
+          "fp": 777,
+          "tn": 101,
+          "recall": 0.975609756097561,
+          "fpr": 0.8849658314350797
+        },
+        "query_bearing": {
+          "tp": 88,
+          "fn": 8,
+          "fp": 6,
+          "tn": 3,
+          "recall": 0.9166666666666666,
+          "fpr": 0.6666666666666666
+        },
+        "single_path": {
+          "tp": 607,
+          "fn": 2,
+          "fp": 1346,
+          "tn": 32,
+          "recall": 0.9967159277504105,
+          "fpr": 0.97677793904209
+        }
+      }
+    },
+    "extractor_random_forest": {
+      "tp": 987,
+      "fn": 13,
+      "fp": 4758,
+      "tn": 242,
+      "recall": 0.987,
+      "fpr": 0.9516,
+      "fpr_upper_95": 0.9564957037547424,
+      "recall_lower_95": 0.9794107134700917,
+      "by_stratum": {
+        "deep_path": {
+          "tp": 172,
+          "fn": 0,
+          "fp": 2703,
+          "tn": 32,
+          "recall": 1.0,
+          "fpr": 0.9882998171846435
+        },
+        "homepage": {
+          "tp": 118,
+          "fn": 5,
+          "fp": 705,
+          "tn": 173,
+          "recall": 0.959349593495935,
+          "fpr": 0.8029612756264237
+        },
+        "query_bearing": {
+          "tp": 92,
+          "fn": 4,
+          "fp": 7,
+          "tn": 2,
+          "recall": 0.9583333333333334,
+          "fpr": 0.7777777777777778
+        },
+        "single_path": {
+          "tp": 605,
+          "fn": 4,
+          "fp": 1343,
+          "tn": 35,
+          "recall": 0.993431855500821,
+          "fpr": 0.974600870827286
+        }
+      }
+    }
+  },
+  "paired_candidate_minus_baseline": {
+    "E0": {
+      "candidate_only_phishing_detections": 3,
+      "baseline_only_phishing_detections": 8,
+      "recall_difference": -0.005,
+      "recall_difference_lower_95": -0.01508294924442511,
+      "fpr_difference": -0.02180000000000004
+    },
+    "E4": {
+      "candidate_only_phishing_detections": 4,
+      "baseline_only_phishing_detections": 4,
+      "recall_difference": 0.0,
+      "recall_difference_lower_95": -0.0091187566962039,
+      "fpr_difference": -0.014399999999999968
+    }
+  },
+  "baseline_sklearn_versions_from_warnings": {
+    "E0": [
+      "1.9.0"
+    ],
+    "E4": [
+      "1.9.0"
+    ],
+    "extractor_random_forest": []
+  }
+}

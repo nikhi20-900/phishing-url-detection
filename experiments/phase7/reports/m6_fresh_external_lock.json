@@ -1,0 +1,305 @@
+{
+  "issue": 37,
+  "frozen_at_utc": "2026-12-08T19:16:52.952089+00:00",
+  "sampling": {
+    "method": "Reserve nine legitimate query domains, then select lowest SHA-256 ranks by domain and URL using fixed salt",
+    "salt": "phase7-m6-issue37-archive-v1",
+    "counts": {
+      "legitimate": 5000,
+      "phishing": 1000
+    },
+    "stratum_denominators": {
+      "legitimate/deep_path": 2735,
+      "legitimate/homepage": 878,
+      "legitimate/query_bearing": 9,
+      "legitimate/single_path": 1378,
+      "phishing/deep_path": 172,
+      "phishing/homepage": 123,
+      "phishing/query_bearing": 96,
+      "phishing/single_path": 609
+    },
+    "observation_dates": {
+      "legitimate": {
+        "first": "2025-09-08",
+        "last": "2025-12-16"
+      },
+      "phishing": {
+        "first": "2026-06-01",
+        "last": "2026-09-30"
+      }
+    },
+    "eligible_domains": {
+      "legitimate": 37859,
+      "legitimate_query_bearing": 9,
+      "phishing": 5934
+    },
+    "cross_label_source_domains": 122,
+    "source_counts": {
+      "PhreshPhish/legitimate": 91260,
+      "PhreshPhish/phishing": 76800,
+      "JPCERT/CC/phishing": 10096
+    },
+    "rejections": {
+      "PhreshPhish/legitimate/historical_domain": 24434,
+      "PhreshPhish/phishing/unresolved_url_or_date": 203,
+      "PhreshPhish/legitimate/unresolved_url_or_date": 5,
+      "JPCERT/CC/phishing/historical_domain": 112,
+      "JPCERT/CC/phishing/unresolved_url_or_date": 34
+    }
+  },
+  "threshold": 0.75,
+  "fpr_ceiling": 0.001,
+  "recall_margin": -0.01,
+  "public_sources": {
+    "PhreshPhish": "https://huggingface.co/datasets/phreshphish/phreshphish/tree/eca603e0ecd4f698f8d4d226c088659e72681239",
+    "PhreshPhish URL-only export": "https://github.com/aI-area/PhishDetecting/tree/aedc3dd65fd92a187f5c174cd8a93a89588a98f6/dataset/PhreshPhish",
+    "JPCERT/CC": "https://github.com/JPCERTCC/phishurl-list/tree/e19b194b2d23f6c6ab532cf880c99b306992473e/2026",
+    "Public Suffix List": "https://github.com/publicsuffix/list/blob/d5115742d9ef78a8a001a1b6f8b3daca82a58ed1/public_suffix_list.dat"
+  },
+  "source_sha256": {
+    "public_suffix_list.dat": "7b6d6a7f6c35e75a3aa4e79bb09ed93b43348d6199cba12c405b690f3b4f13b5",
+    "phreshphish_test_url_metadata.csv.gz": "ecc1efc3a8207f91b3953546011da5f35bc17907e7ae96ada6beb6635efa6dd7",
+    "202606.csv": "7b86662546bd7b61a256dcedba056888dca01f8fa6d6fe1aabf78cb954b6b24a",
+    "202607.csv": "4e591f6c63626a18af8c070f8645dae0d8e55f9c29a1ebe2126c739119f0c389",
+    "202608.csv": "e1f7a5b556c36acfcc8c345135c59956d2d3b9a6f1f71c7b96e7537f73a71927",
+    "202609.csv": "fb80ba55d20d9c17b976757f2fa9361327b15c19d05680c94ae33450e3164959"
+  },
+  "historical_dataset_inventory": [
+    {
+      "path": "data/PhiUSIIL_Phishing_URL_Dataset.csv",
+      "sha256": "a236549cd369cd80bd478ff8e1779cbf44c58d5c3f79f7a51a1adbed7d06d1c6",
+      "unique_urls": 235370,
+      "resolved_domains": 197288,
+      "bare_public_suffixes": 13,
+      "unresolved_urls": 0
+    },
+    {
+      "path": "data/external/external_validation_benchmark.csv",
+      "sha256": "88525183abd402e385c6329c49b8d551db86b22bcf03d8429de37d477c8312c3",
+      "unique_urls": 1047,
+      "resolved_domains": 545,
+      "bare_public_suffixes": 0,
+      "unresolved_urls": 0
+    },
+    {
+      "path": "data/external/legitimate_curated.csv",
+      "sha256": "4403240f6607b5486c4d8c8b90ee2aae42168a400d56211e66bda71e3855acad",
+      "unique_urls": 500,
+      "resolved_domains": 75,
+      "bare_public_suffixes": 0,
+      "unresolved_urls": 0
+    },
+    {
+      "path": "experiments/generalization/datasets/approved_pilot_corpus.csv",
+      "sha256": "cca9ef3f8b265c4c3b0395c94fc1c4c40442f90a5381713e33511ccc30fe89cb",
+      "unique_urls": 704,
+      "resolved_domains": 99,
+      "bare_public_suffixes": 0,
+      "unresolved_urls": 0
+    },
+    {
+      "path": "experiments/generalization/datasets/pilot_candidates_raw.csv",
+      "sha256": "1797c62100464ba3b074961a8f4dfa4ba29be5d12673dde46b1a6f359e2b321b",
+      "unique_urls": 710,
+      "resolved_domains": 102,
+      "bare_public_suffixes": 0,
+      "unresolved_urls": 0
+    },
+    {
+      "path": "experiments/generalization/datasets/pilot_review_queue.csv",
+      "sha256": "e4ea2a206f477eb9902378ef599d80024395a09bd9cc2dd6dc527d14b05da360",
+      "unique_urls": 710,
+      "resolved_domains": 102,
+      "bare_public_suffixes": 0,
+      "unresolved_urls": 0
+    },
+    {
+      "path": "experiments/phase6/datasets/splits/internal_test.csv",
+      "sha256": "f11cee449b91ebc7fc37d3ec4d8b87cfb83fd1b76ae408a21a00e6a15a4e9405",
+      "unique_urls": 34143,
+      "resolved_domains": 28332,
+      "bare_public_suffixes": 2,
+      "unresolved_urls": 0
+    },
+    {
+      "path": "experiments/phase6/datasets/splits/train.csv",
+      "sha256": "e7afb5d270e408efe826cb573f10ed9574fe5fd3b4e187fe99cc8e484345a733",
+      "unique_urls": 170852,
+      "resolved_domains": 142203,
+      "bare_public_suffixes": 4,
+      "unresolved_urls": 0
+    },
+    {
+      "path": "experiments/phase6/datasets/splits/val.csv",
+      "sha256": "c480458508941b621ac56e1c9806eabed642cf12242ef758744152708a2bedea",
+      "unique_urls": 30977,
+      "resolved_domains": 26790,
+      "bare_public_suffixes": 7,
+      "unresolved_urls": 0
+    },
+    {
+      "path": "experiments/phase6/datasets/validated_benign_corpus.csv",
+      "sha256": "cca9ef3f8b265c4c3b0395c94fc1c4c40442f90a5381713e33511ccc30fe89cb",
+      "unique_urls": 704,
+      "resolved_domains": 99,
+      "bare_public_suffixes": 0,
+      "unresolved_urls": 0
+    },
+    {
+      "path": "experiments/phase7/datasets/splits/internal_test.csv",
+      "sha256": "ce004e9d8e65ea8c09175d904d4a5fee0442acc4b127af6a98f58ae0aed0e2cf",
+      "unique_urls": 34092,
+      "resolved_domains": 28360,
+      "bare_public_suffixes": 2,
+      "unresolved_urls": 0
+    },
+    {
+      "path": "experiments/phase7/datasets/splits/train.csv",
+      "sha256": "9297458d03841fbe9c32bae7c4ad323e1b3f0b221c0c755f912350808d0c6892",
+      "unique_urls": 170615,
+      "resolved_domains": 142117,
+      "bare_public_suffixes": 4,
+      "unresolved_urls": 0
+    },
+    {
+      "path": "experiments/phase7/datasets/splits/val.csv",
+      "sha256": "132e1db3ef90056b55039bb90386d538f1fd3e644e90cc0546250a2c2d5de578",
+      "unique_urls": 30782,
+      "resolved_domains": 26835,
+      "bare_public_suffixes": 7,
+      "unresolved_urls": 0
+    },
+    {
+      "path": "experiments/phase7/datasets/validated_benign_corpus.csv",
+      "sha256": "d2851eaed1bd4b0a7a9a95f0a93849c8fca259403626467ae8d656192f517b4a",
+      "unique_urls": 1350,
+      "resolved_domains": 165,
+      "bare_public_suffixes": 0,
+      "unresolved_urls": 0
+    },
+    {
+      "path": "experiments/phase7/datasets/validated_benign_corpus_v1_1.csv",
+      "sha256": "53a57490bf7e5800958c45318c6705eb45862d1b54acaf59d74ce72865239fa5",
+      "unique_urls": 1344,
+      "resolved_domains": 165,
+      "bare_public_suffixes": 0,
+      "unresolved_urls": 0
+    },
+    {
+      "path": "experiments/phase7/datasets/validated_benign_corpus_v1_2.csv",
+      "sha256": "08daaea7709dc76b06b63f3b383a46c2ef1ec0f881d5d55e2781bf10b902416c",
+      "unique_urls": 539,
+      "resolved_domains": 86,
+      "bare_public_suffixes": 0,
+      "unresolved_urls": 0
+    },
+    {
+      "path": "experiments/phase7/datasets/validated_benign_corpus_v1_2_1.csv",
+      "sha256": "0fa2bdaef7b15e5ba78fcc6f3330a6d62c4dbcbe5000eebb47d1641018adb337",
+      "unique_urls": 560,
+      "resolved_domains": 90,
+      "bare_public_suffixes": 0,
+      "unresolved_urls": 0
+    },
+    {
+      "path": "experiments/phase7/datasets/validated_benign_corpus_v1_2_2.csv",
+      "sha256": "b072306cbbf2a9aae19d79cc8af9ef6ddbb3417ab05aeb105b7d4f91cfbcf2d1",
+      "unique_urls": 143,
+      "resolved_domains": 24,
+      "bare_public_suffixes": 0,
+      "unresolved_urls": 0
+    },
+    {
+      "path": "experiments/phase7/external/datasets/m5_1_crawled_legitimate_candidates.json",
+      "sha256": "7de0aa0dc7a2593d0f015927f9a810415b67951034ac3ba538719406ded6326d",
+      "unique_urls": 748,
+      "resolved_domains": 161,
+      "bare_public_suffixes": 1,
+      "unresolved_urls": 0
+    },
+    {
+      "path": "experiments/phase7/external/datasets/m5_1_qualified_benchmark.csv",
+      "sha256": "f6cdbf797b683d6c82d7b5c72c6ddf35aba7cbb448edafc2d68e67e26695fc88",
+      "unique_urls": 1300,
+      "resolved_domains": 811,
+      "bare_public_suffixes": 1,
+      "unresolved_urls": 0
+    },
+    {
+      "path": "experiments/phase7/external/datasets/m5_1_quarantined_overlap.csv",
+      "sha256": "038317d8bd61fb2c580328a9d167174fc8ca72302482d63050ddd657898ac935",
+      "unique_urls": 613,
+      "resolved_domains": 443,
+      "bare_public_suffixes": 0,
+      "unresolved_urls": 0
+    },
+    {
+      "path": "experiments/phase7/external/datasets/m5_1_raw_crawled_pool_checkpoint.json",
+      "sha256": "f0197b85c71537f8bc41e31e2e90e03d3cf5485ee73ea2f140b38d18827bb1df",
+      "unique_urls": 3877,
+      "resolved_domains": 185,
+      "bare_public_suffixes": 0,
+      "unresolved_urls": 0
+    },
+    {
+      "path": "experiments/phase7/external/datasets/m5_independent_benchmark.csv",
+      "sha256": "388e4eb58b05256030df494aa546384b69740d6b2bfe40734ebbb6ab5a1dfb7b",
+      "unique_urls": 1300,
+      "resolved_domains": 855,
+      "bare_public_suffixes": 2,
+      "unresolved_urls": 0
+    },
+    {
+      "path": "experiments/phase7/external/datasets/m5_quarantined_overlap.csv",
+      "sha256": "038317d8bd61fb2c580328a9d167174fc8ca72302482d63050ddd657898ac935",
+      "unique_urls": 613,
+      "resolved_domains": 443,
+      "bare_public_suffixes": 0,
+      "unresolved_urls": 0
+    },
+    {
+      "path": "experiments/phase7/external/evidence/phishtank_raw.csv",
+      "sha256": "4885e37276d8a33b3da045d9fca0888c152e4d20c91e7a69f39eb032893a54ba",
+      "unique_urls": 44053,
+      "resolved_domains": 13642,
+      "bare_public_suffixes": 5,
+      "unresolved_urls": 21
+    },
+    {
+      "path": "experiments/phase7/external/evidence/raw_observations_m5.jsonl",
+      "sha256": "2f58851b2b61953584f5b71dd2b7b86b5d1494fe06634d4a37458968fc0b25e5",
+      "unique_urls": 1300,
+      "resolved_domains": 855,
+      "bare_public_suffixes": 2,
+      "unresolved_urls": 0
+    },
+    {
+      "path": "experiments/phase7/external/evidence/raw_observations_m5_1.jsonl",
+      "sha256": "43d4e432a406083a4bb9ef61be0d9870dd7cba8b5ca7ad0103e3ff0dd6ca2282",
+      "unique_urls": 1398,
+      "resolved_domains": 811,
+      "bare_public_suffixes": 1,
+      "unresolved_urls": 0
+    }
+  ],
+  "known_historical_domains": 209715,
+  "known_historical_bare_suffixes_excluded": 19,
+  "sample_domain_overlap": 0,
+  "duplicate_urls": 0,
+  "model_sha256": {
+    "E0": "95f09ddc7bda88bad29cf8329a5ee83f74079da24d4e916427e95524d02f39bb",
+    "E4": "0f872c0fa3d7f6bedfb5ed922355bb121f9c80d9bd2f991ad1cbb46be08c6f1b",
+    "extractor_random_forest": "99e41195d74c9a577e2ad97ab1a4d1c453ece5e76fac90d0077085bb75d5a203"
+  },
+  "benchmark_sha256": "806f58e587e0fcd2ea072a9bd3833d09674b2691341217a428aca101eaa49331",
+  "extractor_sha256": "f581fd8e38640623e0831767baf242424b5b18262ea7532a533d916d2faabe68",
+  "evaluation_code_sha256": "c744242b2f06fe079d835b47b011e779e8d4ffb6b56d3cdf6bc03effe77e7f7e",
+  "runtime": {
+    "python": "3.12.16",
+    "scikit_learn": "1.8.0",
+    "scipy": "1.17.0",
+    "numpy": "2.3.5",
+    "pandas": "2.2.3",
+    "joblib": "1.5.3"
+  }
+}
