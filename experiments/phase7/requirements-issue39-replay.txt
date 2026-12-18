@@ -1,0 +1,10 @@
+# Exact issue #37 statistical runtime; use Python 3.12.16.
+# Install in a separate venv, not the project's ordinary CI environment.
+scikit-learn==1.8.0
+scipy==1.17.0
+numpy==2.3.5
+pandas==2.2.3
+joblib==1.5.3
+# Normal inference loader dependencies observed in the v2 replay.
+shap==0.54.1
+matplotlib==3.10.8
