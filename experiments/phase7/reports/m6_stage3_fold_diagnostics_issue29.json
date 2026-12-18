@@ -1,0 +1,139 @@
+{
+  "all_domains_validated_once": true,
+  "all_rows_validated_once": true,
+  "class_counts": {
+    "legitimate_1": 650,
+    "phishing_0": 650
+  },
+  "classification": "DIAGNOSTIC_FOLD_PARTITION_ONLY",
+  "digest_encoding": "SHA-256 compact ASCII JSON arrays, no trailing newline; row indices are sorted, zero-based CSV data positions; domain lists are sorted unique resolver results.",
+  "domain_resolver": {
+    "canonical_rules_sha256": "acb747b51af3f0e059f46f355cbe860ec7f16132496524d7f0739767db5c2589",
+    "completeness_note": "This artifact preserves a frozen curated subset of 265 multi-part public suffixes covering ICANN ccTLD second-level domains and major multi-tenant hosting platforms. It is NOT equivalent to a complete mirror of the full Mozilla Public Suffix List (~9,000+ rules).",
+    "completeness_scope": "CURATED_SUBSET_OF_MOZILLA_PSL",
+    "extraction_policy": "Independent eTLD+1 resolution from raw URL strings",
+    "fallback_behavior": "If a parsed FQDN is neither an IPv4/IPv6 literal nor matches any 4-part, 3-part, or 2-part suffix in PUBLIC_SUFFIX_REGISTRY (265 curated multi-part rules), extract_psl_registered_domain falls back to the default single-label TLD rule ('parts[-2:]'), assuming only the rightmost DNS label is public.",
+    "rule_count": 265,
+    "snapshot_file_path": "src/psl_snapshot.py",
+    "snapshot_file_sha256": "b0d5cb93643a1740416c591fcd0d7c0ba4dc2f044bd05378bfa990e4e5cbb555",
+    "snapshot_rules_file_path": "src/psl_snapshot_rules.txt",
+    "snapshot_rules_file_sha256": "45856706cbf240e0f4582c26b33df40c07da54717267815ef08477e974e11755",
+    "snapshot_version": "2026-11-19-v1",
+    "source": "Curated subset of 265 ICANN & private multi-part public suffix rules derived from Mozilla Public Suffix List (https://publicsuffix.org/list/public_suffix_list.dat)"
+  },
+  "folds": [
+    {
+      "domain_leakage": 0,
+      "fold_index": 0,
+      "train_domain_groups_count": 648,
+      "train_domains_sha256": "fb0d3df8b2cc2817e062980a024a158128848e8cabbb0569c2038fc741d92725",
+      "train_legitimate_count": 520,
+      "train_phishing_count": 520,
+      "train_row_indices_sha256": "310b5a9210b969f9dd86f61dbaf8d2e3a06d0d4e786524e16cacaf392cb50a86",
+      "train_samples": 1040,
+      "val_domain_groups_count": 161,
+      "val_domains_sha256": "cc6df4c31809ebf7c82cf6a7c8901046bcf4b34499ef70676ddc6085f2788d0d",
+      "val_legitimate_count": 130,
+      "val_phishing_count": 130,
+      "val_row_indices_sha256": "9b898bf5e38098f199c6f8a28de37d69a51be1d0acb302c0965ca15dc5d37d9e",
+      "val_samples": 260
+    },
+    {
+      "domain_leakage": 0,
+      "fold_index": 1,
+      "train_domain_groups_count": 647,
+      "train_domains_sha256": "206dcf380a0708d0e4c56421ef264a3333b19ecf9f62160f814336d680999aaa",
+      "train_legitimate_count": 520,
+      "train_phishing_count": 520,
+      "train_row_indices_sha256": "9ecb4fd795eb23ea8f9a680918db17efc452999edcf31e35dd61718927d6935c",
+      "train_samples": 1040,
+      "val_domain_groups_count": 162,
+      "val_domains_sha256": "aa0ef41784329be8ecbc3641114cd8ff2d90c50162e7beaf822e62dbd9921e54",
+      "val_legitimate_count": 130,
+      "val_phishing_count": 130,
+      "val_row_indices_sha256": "ba0e89bde0e7829efe949ebf138354ffc078d171697aed20ff6774cd126a0be1",
+      "val_samples": 260
+    },
+    {
+      "domain_leakage": 0,
+      "fold_index": 2,
+      "train_domain_groups_count": 647,
+      "train_domains_sha256": "1701e7bcded5c48d6d575391122bee4ed5c823f983593613c4bf4e60b828a3db",
+      "train_legitimate_count": 520,
+      "train_phishing_count": 520,
+      "train_row_indices_sha256": "ffae6d12b4b15912fffbc37b3299197aaae70b7172344fd0d1b36db0403a9a52",
+      "train_samples": 1040,
+      "val_domain_groups_count": 162,
+      "val_domains_sha256": "b84216b8cc8bcf2a348fe73721daa0387b3bd43bcb484f983ed037ac54cb7699",
+      "val_legitimate_count": 130,
+      "val_phishing_count": 130,
+      "val_row_indices_sha256": "bcac00a173ad3c50d0c9629f4686b60566675adbd4d8f56be38745bc0be76fbf",
+      "val_samples": 260
+    },
+    {
+      "domain_leakage": 0,
+      "fold_index": 3,
+      "train_domain_groups_count": 647,
+      "train_domains_sha256": "ce900a89f86afecf45ecb7bbef7c0a1d8c6233854f3ab35c1cee819be5fb5d5c",
+      "train_legitimate_count": 520,
+      "train_phishing_count": 520,
+      "train_row_indices_sha256": "7c66c23dc148ea79904868a48964e08c6d9f7cda5337a9a537b296cfddf493d1",
+      "train_samples": 1040,
+      "val_domain_groups_count": 162,
+      "val_domains_sha256": "f83b188ac3fbbc47ef0b7ff08b94864416306ba550cc97ac6991b2cbd02f17e5",
+      "val_legitimate_count": 130,
+      "val_phishing_count": 130,
+      "val_row_indices_sha256": "a29239f974c1404a630a105473c43212fb9e39cda7188d0e1668c05eea3b6da2",
+      "val_samples": 260
+    },
+    {
+      "domain_leakage": 0,
+      "fold_index": 4,
+      "train_domain_groups_count": 647,
+      "train_domains_sha256": "1e060b52784e65a35184f7fdcfbd3ff5780d54de80833a1f252d58a2ca7e5cd5",
+      "train_legitimate_count": 520,
+      "train_phishing_count": 520,
+      "train_row_indices_sha256": "4ddac4bff707e182cde9119e33b1c495676c7d597d0ac83645e8cce2743b6295",
+      "train_samples": 1040,
+      "val_domain_groups_count": 162,
+      "val_domains_sha256": "f84a9b70390f21f8513dcacd1b45a58eaf216458920d3d6760dd1174792693f0",
+      "val_legitimate_count": 130,
+      "val_phishing_count": 130,
+      "val_row_indices_sha256": "2151392d4fbfe69289d2e308042c1b0ed4e167f319f8ccd1a1181670912ccad0",
+      "val_samples": 260
+    }
+  ],
+  "historical_fold_counts_match": true,
+  "implementation_sha256": {
+    "experiments/phase7/evaluation/audit_stage3_probe_folds.py": "67005049cebad338a969fe1b55415b010da5472429eac6fc18e65ad5e5d7058e",
+    "experiments/phase7/evaluation/stage3_probe_folds.py": "9a0612530e2a8578245a8ee7d894967b44709d39cb18456e40770260caae670e"
+  },
+  "input_sha256": {
+    "experiments/phase7/external/datasets/m5_1_qualified_benchmark.csv": "f6cdbf797b683d6c82d7b5c72c6ddf35aba7cbb448edafc2d68e67e26695fc88",
+    "experiments/phase7/reports/m6_stage3_attribution_disentanglement.json": "ab9f050227fb6c8db3a6eaaf5434ad929b56982046a79cf4ef25ddd6b65af909",
+    "experiments/phase7/reports/m6_stage3_execution_report.md": "c3cd3b296cfa2a9ea25979bc142ed9d58fb752f8ed8d8fde333f3c5a39dbaaa1",
+    "experiments/phase7/reports/m6_stage3_multi_benchmark_generalisation.json": "351c8578be9f77833a15305077079b426d3678c8bf029c11c1db5bd405892c2f",
+    "experiments/phase7/reports/m6_stage3_stratified_sector_analysis.json": "894964be083ab3a102803fb5f59c23cafaae676c443dea9fea5af23eb3ff70ec",
+    "src/psl_snapshot.py": "b0d5cb93643a1740416c591fcd0d7c0ba4dc2f044bd05378bfa990e4e5cbb555",
+    "src/psl_snapshot_rules.txt": "45856706cbf240e0f4582c26b33df40c07da54717267815ef08477e974e11755"
+  },
+  "issue": 29,
+  "limitations": "No model fit, prediction, retrieval or causal inference. Historical aggregate counts are compared; identical historical row membership cannot be established because it was not recorded. Domain independence is conditional on the frozen curated PSL subset, not the full PSL.",
+  "ordered_labels_and_groups_sha256": "14b729942edc7a55a73533a333d7e160b973dd0a75fe9a9a059b6b394426a825",
+  "row_count": 1300,
+  "runtime": {
+    "numpy": "2.3.5",
+    "pandas": "2.2.3",
+    "python": "3.12.16",
+    "scikit_learn": "1.9.0"
+  },
+  "schema_version": 1,
+  "splitter": {
+    "min_class_count": 10,
+    "n_splits": 5,
+    "name": "StratifiedGroupKFold",
+    "random_state": 42,
+    "shuffle": true
+  },
+  "unique_domains": 809
+}

@@ -4,7 +4,7 @@ Stage 3: Multi-Holdout Inference & Stratified Evaluation Engine.
 
 Executes sections M6.4, M6.5, M6.6, and M6.7:
 - M6.4: Structural Strata (6 strata) and Institutional Sector (5 sectors) Error Analysis on M5.1 qualified benchmark.
-- M6.5: Attribution Disentanglement (Factor A: Bounding-box support; Factor B: Domain-grouped lexical probe;
+- M6.5: Observational Attribution Analysis (Factor A: Bounding-box support; Factor B: Domain-grouped lexical probe;
         Factor C: Class-conditional feature overlap; Factor D: E0 vs E4 tree structure & augmentation ratio).
 - M6.6: Multi-Benchmark Generalisation across 3 holdouts (Internal Test with dual-input tracks,
         Historical External, M5.1 Qualified External) + paired McNemar tests.
@@ -16,6 +16,7 @@ Strict Governance Invariants:
 - Read-only execution mode.
 """
 
+import argparse
 import hashlib
 import json
 import os
@@ -38,7 +39,6 @@ from sklearn.metrics import (
 )
 from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import StratifiedGroupKFold
 
 # Set matplotlib config dir to temporary directory if needed
 os.environ.setdefault("MPLCONFIGDIR", "/tmp/matplotlib")
@@ -47,6 +47,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT))
 
 from experiments.phase7.evaluation.stage3_feature_cache import load_or_build_features
+from experiments.phase7.evaluation.stage3_probe_folds import build_probe_folds
 from src.features import FEATURE_NAMES, extract_url_features
 from src.psl_snapshot import extract_psl_registered_domain, extract_fqdn, get_psl_snapshot_metadata
 from experiments.phase7.evaluation.m6_diagnostics_utils import (
@@ -500,8 +501,6 @@ def run_m6_4_stratified_sector_evaluation(
         },
     }
 
-    OUTPUT_M6_4_STRATA_PATH.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-    print(f"[PASS] Section M6.4 Stratified & Sector deliverable saved to {OUTPUT_M6_4_STRATA_PATH.name}")
     return payload
 
 
@@ -513,7 +512,7 @@ def run_m6_5_attribution_disentanglement(
     e4_clf,
 ) -> Dict[str, Any]:
     """
-    Section M6.5: Attribution Disentanglement.
+    Section M6.5: Observational Attribution Analysis.
 
     Four independent factors:
     Factor A: Univariate Bounding Box Support vs Joint Multivariate Coverage.
@@ -521,7 +520,7 @@ def run_m6_5_attribution_disentanglement(
     Factor C: Class-Conditional Operational Feature Overlap.
     Factor D: Augmentation Scale Deficit and Structural Ensemble Shift (E0 vs E4).
     """
-    print("Executing Section M6.5: Attribution Disentanglement...")
+    print("Executing Section M6.5: Observational Attribution Analysis...")
 
     # Factor A: Bounding Box Analysis
     train_feat_df = train_df[FEATURE_NAMES]
@@ -535,30 +534,12 @@ def run_m6_5_attribution_disentanglement(
     y_vec = bench_df_copy["label"].values
     groups = bench_df_copy["etld1_psl"].values
 
-    sgkf = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)
+    splits, fold_distributions = build_probe_folds(
+        y_vec, groups, n_splits=5, random_state=42, min_class_count=10
+    )
     oof_phish_probs = np.zeros(len(y_vec))
-    fold_distributions = []
 
-    for fold_idx, (train_idx, val_idx) in enumerate(sgkf.split(X_mat, y_vec, groups)):
-        train_groups = set(groups[train_idx])
-        val_groups = set(groups[val_idx])
-        assert train_groups.isdisjoint(val_groups), f"Domain leakage in fold {fold_idx}!"
-
-        n_val_leg = int(np.sum(y_vec[val_idx] == 1))
-        n_val_phi = int(np.sum(y_vec[val_idx] == 0))
-        assert n_val_leg >= 10, f"Fold {fold_idx} insufficient legitimate samples: {n_val_leg} < 10"
-        assert n_val_phi >= 10, f"Fold {fold_idx} insufficient phishing samples: {n_val_phi} < 10"
-
-        fold_distributions.append({
-            "fold_index": fold_idx,
-            "train_samples": len(train_idx),
-            "val_samples": len(val_idx),
-            "val_legitimate_count": n_val_leg,
-            "val_phishing_count": n_val_phi,
-            "val_domain_groups_count": len(val_groups),
-            "domain_leakage": 0,
-        })
-
+    for train_idx, val_idx in splits:
         scaler = StandardScaler()
         X_tr = scaler.fit_transform(X_mat[train_idx])
         X_val = scaler.transform(X_mat[val_idx])
@@ -665,8 +646,8 @@ def run_m6_5_attribution_disentanglement(
             "allocated_to_val_and_test_splits": 119 - aug_count,
             "finding": (
                 f"Candidate E4 was trained on {total_train:,} total instances containing only {aug_count} augmented benign URLs "
-                f"({(aug_count / total_train) * 100.0:.3f}%). This extreme numerical imbalance meant the benign signal was diluted "
-                "across the 100 bootstrap estimators, explaining why E4 exhibits near-identical decision tree geometry to E0."
+                f"({(aug_count / total_train) * 100.0:.3f}%). The small augmentation share and similar mean tree depths "
+                "are observational findings; they do not establish a causal relationship with E4's behaviour."
             ),
         },
         "ensemble_structural_comparison_100_trees": {
@@ -695,8 +676,6 @@ def run_m6_5_attribution_disentanglement(
         "factor_d_ensemble_structure_and_augmentation": factor_d_structure,
     }
 
-    OUTPUT_M6_5_ATTRIB_PATH.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-    print(f"[PASS] Section M6.5 Attribution Disentanglement deliverable saved to {OUTPUT_M6_5_ATTRIB_PATH.name}")
     return payload
 
 
@@ -968,8 +947,11 @@ def run_m6_7_bayesian_reliability(m66_results: Dict[str, Any]) -> Dict[str, Any]
     }
 
 
-def main():
-    """Main execution orchestrator for Stage 3."""
+def main(output_dir: Path):
+    """Run Stage 3 into a new directory; never replace historical deliverables."""
+    output_dir = output_dir.resolve()
+    if output_dir.exists():
+        raise FileExistsError(f"Choose a fresh output directory: {output_dir}")
     start_time = time.time()
     created_at = datetime.now(timezone.utc).isoformat()
 
@@ -1006,7 +988,7 @@ def main():
     # Step 5: Run M6.4 Stratified and Sector Error Analysis
     m64 = run_m6_4_stratified_sector_evaluation(e0_clf, e4_clf, m5_df, m5_feats)
 
-    # Step 6: Run M6.5 Attribution Disentanglement
+    # Step 6: Run M6.5 Observational Attribution Analysis
     m65 = run_m6_5_attribution_disentanglement(train_df, m5_df, m5_feats, e0_clf, e4_clf)
 
     # Step 7: Run M6.6 Multi-Benchmark Cross-Generalisation
@@ -1026,11 +1008,18 @@ def main():
         "m6_6_multi_benchmark_evaluation": m66,
         "m6_7_bayesian_operational_reliability": m67,
     }
-    OUTPUT_M6_6_7_GENERALISATION_PATH.write_text(json.dumps(m66_7_payload, indent=2), encoding="utf-8")
-    print(f"[PASS] Section M6.6+M6.7 deliverable saved to {OUTPUT_M6_6_7_GENERALISATION_PATH.name}")
-
-    # Step 10: Post-flight integrity audit
+    # Step 10: Post-flight integrity audit, then publish only new artifacts.
     verify_postflight_integrity(pre_hashes)
+    output_dir.mkdir(parents=True, exist_ok=False)
+    for historical_path, payload in (
+        (OUTPUT_M6_4_STRATA_PATH, m64),
+        (OUTPUT_M6_5_ATTRIB_PATH, m65),
+        (OUTPUT_M6_6_7_GENERALISATION_PATH, m66_7_payload),
+    ):
+        path = output_dir / historical_path.name.replace("m6_stage3_", "m6_stage3_replay_")
+        with path.open("x", encoding="utf-8") as stream:
+            json.dump({"frozen_input_sha256": pre_hashes, **payload}, stream, indent=2)
+        print(f"[PASS] Replay deliverable saved to {path}")
 
     elapsed = time.time() - start_time
     print("\n" + "=" * 80)
@@ -1039,4 +1028,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-dir", required=True, type=Path, help="New directory for replay artifacts")
+    main(parser.parse_args().output_dir)
