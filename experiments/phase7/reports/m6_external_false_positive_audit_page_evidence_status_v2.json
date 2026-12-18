@@ -1,0 +1,829 @@
+{
+  "schema_version": 2,
+  "source": "Historical aggregate review; no new page review performed",
+  "historical_report_sha256": "c883449cdfa00a9a99a1c6316ea60eabe9e59f6a322802ec542e54c4ddb8e394",
+  "blinded_sample_sha256": "e0df807f5a1f3b8baaec2e61e53d10d833413701e9b79ff00f8394435d7aec00",
+  "page_level_corroboration": {
+    "corroborated": 0,
+    "conflicting": 0,
+    "insufficient": 100
+  },
+  "historical_attempts_aggregate": {
+    "phreshphish_viewer_probe_count": 12,
+    "phreshphish_viewer_http_422_scan_limit": 12,
+    "wayback_probe_count": 24,
+    "wayback_probe_outcomes": {
+      "archive_http_503": 14,
+      "capture_outside_window": 1,
+      "no_archived_response": 9
+    },
+    "page_level_corroboration": {
+      "corroborated": 0,
+      "conflicting": 0,
+      "insufficient": 100
+    }
+  },
+  "records": [
+    {
+      "audit_id": "0006c6a550796c21",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "0021f14c2b0c3738",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "002cbdd5322f6a28",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "0030c15036722596",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "00362fbdc0e7b15c",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "0044ec7efd4516fb",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "0046fa281ac31758",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "004ca696f0b1fc72",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "0075f30750d237e3",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "007646f473419a3c",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "0085e61f3950dd00",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "0089c8d33033e0f6",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "008ca6035abd7680",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "00ad39c90641a918",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "00ad7085b9708968",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "00c48670a7fcb364",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "00c5eba0176e7bd8",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "00d725b1ea2b3890",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "00db5808907ca99f",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "00f8498b1d0c63e2",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "0107d30a79eb77c1",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "011d89dec7b267d7",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "012c3b6db426a2ca",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "0154862096a57d5b",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "015561b4d9d5cc87",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "0170f36fc95e0c60",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "018f02c0f9310f05",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "0194a8f13ca8ce56",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "0198fcabc198b953",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "019bebd21ee82db0",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "01be1113eccd73b4",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "01c39fb2a550dbc4",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "01d125576c663a72",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "02af2043b4946690",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "02e910edef96f227",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "02f8e84716107b9b",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "03612ac0d59b50a5",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "03635bde1b9f2295",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "03d5a961505fc82e",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "0421081b43edf961",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "045184e381d30b7b",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "0481a79e22b2e455",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "0559a0e97b985b36",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "05c7fc360a6a1ab2",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "0647245df079731c",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "067714d34f04b69f",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "06820e047a6f4716",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "06b702d62e19c76a",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "07293ae7f3ccdbc7",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "07777b933a6e368e",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "078f5b0654a32acc",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "07b5c258bc824228",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "07df6b1a4307dcbd",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "083e9b917d7b0aa7",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "08527d3ad8d5500e",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "0860f124fdb5828d",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "08c55ae07ca48111",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "08f4e2147eb30fd8",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "09721aaf24b01b6b",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "0a20e3e54407d84a",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "0ad10514db6f7a01",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "0b04d713ffea6b12",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "0e8121f6f10eddfa",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "0f15bb49545e3c02",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "0ffd1ab60054f5c4",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "103a101459399325",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "1095c678e510de66",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "10ce1f5d813edaa3",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "10efc46f0bd76266",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "1240dd796b903451",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "12edb8fe360c690e",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "1527c0f9c63c7431",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "164677305be13cc8",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "190ab342fb77158e",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "19850260d38cbec7",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "19bb1e25bfe65ee2",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "1dc4c4a6c4aa884c",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "1dfc10601308eddc",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "1ec102c2b084add6",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "1edd05eff56e6e60",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "1eee6f3c6efc9bc5",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "2049e44d5ffdccdf",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "2ec1f1fba6c7acdd",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "501229943ebd2963",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "5511b48746c80049",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "60fa4be020326e20",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "6248fffea4ad1fa8",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "63a617fa38f7ea8a",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "6b71d21a2dbbaad7",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "6d2a4ac4543ceb4e",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "7edcdf2b9470ecdd",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "7ee344e497d5488c",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "801f76ede9e5b794",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "a8833d477dc049ab",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "af5709682caaadf4",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "afa63074c39c9efd",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "b77ebd97403e5be7",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "b9d091d8b02b676b",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "be7945e92112ff0e",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    },
+    {
+      "audit_id": "c8aca91ab5e0ab8a",
+      "status": "insufficient",
+      "capture_id": null,
+      "capture_sha256": null,
+      "reviewer_decision_record": null,
+      "reason": "No retained page-level evidence in original audit"
+    }
+  ],
+  "limitation": "Individual lookup attempts and reviewer decisions cannot be reconstructed. Insufficient does not mean mislabeled or corroborated. Supplementary shard excluded."
+}

@@ -19,7 +19,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import StratifiedGroupKFold
+from experiments.phase7.evaluation.stage3_probe_folds import build_probe_folds
 from sklearn.metrics import f1_score, roc_auc_score
 from sklearn.preprocessing import StandardScaler
 
@@ -706,15 +706,12 @@ def evaluate_lexical_probe_oof(
     Classification: DIAGNOSTIC_ONLY_STATISTICAL_FIT
     Prohibition: Zero model retraining. Not a mathematical upper bound, but an empirical out-of-fold baseline.
     """
-    sgkf = StratifiedGroupKFold(n_splits=n_splits, shuffle=True, random_state=random_state)
+    splits, fold_diagnostics = build_probe_folds(
+        y, groups, n_splits=n_splits, random_state=random_state
+    )
     oof_probs = np.zeros(len(y))
 
-    for train_idx, val_idx in sgkf.split(X, y, groups):
-        # Assert domain disjointness between train and validation folds
-        train_domains = set(groups[train_idx])
-        val_domains = set(groups[val_idx])
-        assert train_domains.isdisjoint(val_domains), "Domain leakage detected between CV folds!"
-
+    for train_idx, val_idx in splits:
         scaler = StandardScaler()
         X_tr = scaler.fit_transform(X[train_idx])
         X_val = scaler.transform(X[val_idx])
@@ -758,6 +755,7 @@ def evaluate_lexical_probe_oof(
             "This probe is strictly an observational diagnostic and is NOT an E0/E4 candidate or retraining."
         ),
         "validation_scheme": f"StratifiedGroupKFold(n_splits={n_splits}, grouped by registered_domain)",
+        "fold_diagnostics": fold_diagnostics,
         "out_of_fold_metrics": {
             "roc_auc": oof_auc,
             "threshold_0_50": {

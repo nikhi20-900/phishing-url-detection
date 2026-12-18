@@ -4,6 +4,19 @@ The original blinded 100-row audit and the locked issue #37 benchmark are
 unchanged. This follow-up used an accessible original archive shard to check
 page context and build a small development-only pilot.
 
+## Independent review status (2026-12-18)
+
+This is a historical exploratory report, **not a qualified evidence corpus**.
+The independently checked shard digest and 33 source ID/URL/date/label
+matches reproduced offline; none were in the primary 100. The 25 supportive
+and eight insufficient judgments could not be reproduced without the
+original per-record review ledger. The pilot CSV and capture/review,
+partition and overlap manifests were not available for independent
+verification. The recorded counts and hash below are retained as historical
+claims, not newly verified evidence. Do not use them to qualify the
+independent benchmark or train/promote a model. Evidence-corpus qualification
+is a separate #42 workstream.
+
 ## Additional archive evidence
 
 The pinned PhreshPhish release `eca603e0ecd4f698f8d4d226c088659e72681239`
