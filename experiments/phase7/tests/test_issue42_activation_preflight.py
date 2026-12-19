@@ -52,6 +52,7 @@ def test_all_mock_locked_still_blocked_and_deterministic(tmp_path):
     r = preflight.inspect_file(p)
     assert r == preflight.validate_mock_packet(data)
     assert r["mock_prerequisites_locked"] == 9
+    assert r["mock_exercise_id"] == "synthetic-exercise"
     assert r["actual_prerequisites"] == preflight.frozen_readiness()["actual_prerequisites"]
     assert r["real_activation_authorized"] is False
 
@@ -105,3 +106,46 @@ def test_unverified_state_can_only_have_null_evidence():
         preflight.validate_mock_packet(data)
     rec.update(evidence=None, evidence_sha256=None)
     assert preflight.validate_mock_packet(data)["mock_prerequisites_locked"] == 8
+
+
+def unlock_except(data, *names):
+    for name, rec in data["prerequisites"].items():
+        if name not in names:
+            rec.update(state="UNVERIFIED", evidence=None, evidence_sha256=None)
+
+
+@pytest.mark.parametrize("custodian", ["synthetic-r1", "synthetic-r2", "synthetic-adjudicator"])
+@pytest.mark.parametrize("partial", [False, True])
+def test_custodian_cannot_be_development_reviewer_across_records(custodian, partial):
+    data = packet()
+    mutate(data, "sealed_holdout_reservation", custodian_id=custodian)
+    if partial:
+        unlock_except(data, "reviewer_capacity_and_ids", "sealed_holdout_reservation")
+    with pytest.raises(AuditError, match="custodian overlaps development reviewers"):
+        preflight.validate_mock_packet(data)
+
+
+@pytest.mark.parametrize("partial", [False, True])
+def test_rehashed_cross_exercise_record_rejected(partial):
+    data = packet()
+    rec = data["prerequisites"]["independent_approval"]
+    rec["evidence"]["exercise_id"] = "synthetic-other-exercise"
+    rec["evidence_sha256"] = digest(canonical_json(rec["evidence"]))
+    if partial:
+        unlock_except(data, "independent_approval", "source_permissions")
+    with pytest.raises(AuditError, match="different exercises"):
+        preflight.validate_mock_packet(data)
+
+
+@pytest.mark.parametrize("locked", [(), ("reviewer_capacity_and_ids",),
+                                    ("sealed_holdout_reservation",),
+                                    ("reviewer_capacity_and_ids", "sealed_holdout_reservation")])
+def test_coherent_partial_packet_remains_blocked(locked):
+    data = packet()
+    unlock_except(data, *locked)
+    report = preflight.validate_mock_packet(data)
+    assert report["mock_prerequisites_locked"] == len(locked)
+    assert report["mock_exercise_id"] == ("synthetic-exercise" if locked else None)
+    assert report["qualification_status"] == "BLOCKED_ACTIVATION"
+    assert report["real_activation_authorized"] is False
+    assert set(report["actual_prerequisites"].values()) == {"UNVERIFIED"}

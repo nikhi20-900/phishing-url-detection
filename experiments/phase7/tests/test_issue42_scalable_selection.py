@@ -1,6 +1,7 @@
 """Offline synthetic MILP tests; dedicated pinned CI must run, not skip."""
 import os
 import random
+from dataclasses import replace
 
 import pytest
 
@@ -178,3 +179,84 @@ def test_fixture_mutation_refuses_publish(tmp_path, monkeypatch):
     with pytest.raises(AuditError):
         s.run(fixture, tmp_path / "report")
     assert not (tmp_path / "report").exists()
+
+
+@pytest.mark.parametrize("late_status", ["FEASIBLE", "INFEASIBLE_SOLVER"])
+@pytest.mark.parametrize("stage", ["initial", "forced"])
+@pytest.mark.parametrize("limit", ["call", "role"])
+@pytest.mark.parametrize("overrun", [0, 1])
+def test_late_backend_answer_does_not_fix_any_bit(monkeypatch, late_status, stage, limit, overrun):
+    clock = [0.]
+    calls = []
+    # The role deadline is earlier than the per-call limit in the second case.
+    monkeypatch.setattr(s, "MAX_SECONDS", 5 if limit == "role" else 60)
+    monkeypatch.setattr(s, "MAX_CALL_SECONDS", 15)
+    monkeypatch.setattr(s, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(s, "greedy_witness", lambda *args: None)
+    rows = good_rows() + [row(4)]
+
+    def late_probe(self, ranked, quota, seconds):
+        calls.append(seconds)
+        if stage == "forced" and len(calls) == 1:
+            clock[0] += 1
+            # This valid incumbent omits the earliest homepage candidate;
+            # the next probe therefore tests forced inclusion of rank zero.
+            return "FEASIBLE", {1, 2, 3, 4}
+        clock[0] += seconds + overrun
+        return late_status, {0, 1, 2, 3} if late_status == "FEASIBLE" else None
+
+    monkeypatch.setattr(s.SparseModel, "probe", late_probe)
+    result = s.solve_role(rows, Q)
+    assert result["status"] == "UNKNOWN_RESOURCE_OR_SOLVER"
+    assert result["basis"] == ("initial_milp" if stage == "initial" else "forced_inclusion_indeterminate")
+    assert result["selected_ids"] == []
+    assert result["solver_calls"] == (1 if stage == "initial" else 2)
+    if limit == "role":
+        assert calls[-1] == (5 if stage == "initial" else 4)
+    else:
+        assert calls[-1] == 15
+
+
+def constrained_validation_pool():
+    """Preserve PR #53 review's 5,000 candidates and actual 1,000-role target.
+
+    A rank-first homepage alias consumes a required deep-path component.
+    Every original quota-satisfying row remains, so the pool is known feasible,
+    but greedy selection fails. This is not a real data or traffic sample.
+    """
+    q = quota_for(load_policy()["sampling"], "validation")
+    rows, base = full_pool("validation", q)
+    deep = next(r for r in base if r.stratum == "deep_path")
+    rows[-1] = replace(rows[-1], component=deep.component, stratum=HOME, rank=(-1,))
+    ranked = sorted(rows, key=lambda r: (r.rank, r.candidate_id))
+    base_ids = [r.candidate_id for r in base]
+    assert len(ranked) == 5000 and q.total == 1000
+    base_id_set = set(base_ids)
+    assert s.valid_witness(ranked, [i for i, r in enumerate(ranked) if r.candidate_id in base_id_set], q)
+    assert s.greedy_witness(ranked, q) is None
+    return rows, q, base_ids
+
+
+def test_known_feasible_scale_trap_limited_probe_never_claims_infeasible(monkeypatch):
+    rows, q, _ = constrained_validation_pool()
+    # Test-only probe budget; production fixture settings are unchanged.
+    monkeypatch.setattr(s, "MAX_CALLS", 1)
+    r = s.solve_role(rows, q)
+    assert r["solver_calls"] == 1
+    assert r["status"] == "UNKNOWN_RESOURCE_OR_SOLVER" and not r["selected_ids"]
+
+
+@pytest.mark.skipif(os.getenv("ISSUE42_REQUIRE_PINNED") != "1",
+                    reason="full-budget scale regression runs in dedicated pinned CI")
+def test_known_feasible_scale_trap_full_configured_budget():
+    rows, q, base_ids = constrained_validation_pool()
+    assert s.MAX_CALLS == 512 and s.MAX_SECONDS == 60
+    r = s.solve_role(rows, q)
+    assert 0 < r["solver_calls"] <= s.MAX_CALLS
+    # A complete canonical result is welcome if efficiency improves; no
+    # platform timing or exact number of calls is an acceptance requirement.
+    if r["status"] == "FEASIBLE_MILP_REFERENCE":
+        assert r["selected_ids"] == base_ids
+    else:
+        assert r["status"] == "UNKNOWN_RESOURCE_OR_SOLVER"
+        assert r["selected_ids"] == []

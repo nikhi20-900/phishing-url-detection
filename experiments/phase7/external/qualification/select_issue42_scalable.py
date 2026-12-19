@@ -196,14 +196,22 @@ def solve_role(rows, quota):
 
     def probe():
         nonlocal calls
-        remaining = deadline - monotonic()
+        started = monotonic()
+        remaining = deadline - started
         if calls >= MAX_CALLS or remaining <= 0:
             return "UNKNOWN_RESOURCE_OR_SOLVER", None
+        call_budget = min(MAX_CALL_SECONDS, remaining)
+        call_deadline = min(deadline, started + call_budget)
         calls += 1
         try:
-            return model.probe(rows, quota, min(MAX_CALL_SECONDS, remaining))
+            answer = model.probe(rows, quota, call_budget)
         except (ValueError, RuntimeError, ArithmeticError):
             return "UNKNOWN_RESOURCE_OR_SOLVER", None
+        # The backend time limit is cooperative, not a native process
+        # watchdog. Never use a late answer, including an infeasibility claim.
+        if monotonic() >= call_deadline:
+            return "UNKNOWN_RESOURCE_OR_SOLVER", None
+        return answer
 
     witness = greedy_witness(rows, quota)
     if witness is None:

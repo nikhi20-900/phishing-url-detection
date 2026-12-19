@@ -55,6 +55,9 @@ def validate_mock_packet(packet):
         raise AuditError("mock packet cannot authorize activation")
     records = fields(packet["prerequisites"], PREREQUISITES)
     simulated = {}
+    exercise_ids = set()
+    development_review_ids = set()
+    custodian_id = None
     for name in PREREQUISITES:
         record = fields(records[name], ["state", "evidence", "evidence_sha256"])
         state = record["state"]
@@ -68,7 +71,7 @@ def validate_mock_packet(packet):
         item = fields(record["evidence"], ["mode", "prerequisite", "exercise_id", "details"])
         if item["mode"] != MODE or item["prerequisite"] != name:
             raise AuditError("mock evidence scope mismatch")
-        _mock_id(item["exercise_id"])
+        exercise_ids.add(_mock_id(item["exercise_id"]))
         if sha_id(record["evidence_sha256"]) != digest(canonical_json(item)):
             raise AuditError("mock evidence digest mismatch")
         d = item["details"]
@@ -80,6 +83,7 @@ def validate_mock_packet(packet):
             ids = [_mock_id(i) for i in d["reviewer_ids"]] + [_mock_id(d["adjudicator_id"])]
             if len(ids) != len(set(ids)):
                 raise AuditError("mock independent reviewer identities overlap")
+            development_review_ids.update(ids)
         elif name == "independent_approval":
             fields(d, ["technical_reviewer_id", "maintainer_id", "approval"])
             if (_mock_id(d["technical_reviewer_id"]) == _mock_id(d["maintainer_id"])
@@ -88,7 +92,7 @@ def validate_mock_packet(packet):
         elif name == "sealed_holdout_reservation":
             fields(d, ["reservation_sha256", "custodian_id", "benign_domains", "phishing_domains"])
             sha_id(d["reservation_sha256"])
-            _mock_id(d["custodian_id"])
+            custodian_id = _mock_id(d["custodian_id"])
             _count(d["benign_domains"], 5_000)
             _count(d["phishing_domains"], 1_000)
         elif name == "historical_inventory_verification":
@@ -102,7 +106,14 @@ def validate_mock_packet(packet):
             _mock_id(d["mock_lock_id"])
             sha_id(d["mock_lock_sha256"])
         simulated[name] = state
+    # Individual record hashes do not establish shared exercise scope or
+    # independent roles across records. Check even a partially locked packet.
+    if len(exercise_ids) > 1:
+        raise AuditError("mock locked prerequisites refer to different exercises")
+    if custodian_id is not None and custodian_id in development_review_ids:
+        raise AuditError("mock holdout custodian overlaps development reviewers")
     return {**readiness, "mock_packet_sha256": digest(canonical_json(packet)),
+            "mock_exercise_id": next(iter(exercise_ids), None),
             "simulated_prerequisites": simulated,
             "mock_prerequisites_locked": sum(s == "SIMULATED_LOCKED" for s in simulated.values()),
             "limitations": "Mock integrity/shape checks only; no actual source permission, evidence, identity, lineage, custodian or approval is authenticated."}
