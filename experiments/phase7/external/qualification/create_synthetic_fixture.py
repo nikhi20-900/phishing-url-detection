@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .common import INPUT_NAMES, MODE, POLICY_SHA256, SCHEMA, canonical_json, digest, load_policy
 from .domain_verification import HISTORICAL_IDS
+from .evidence_ingestion import evidence_record_digest
 
 OBSERVED = "2026-11-01T12:00:00Z"
 REVIEWED = "2026-12-19T12:00:00Z"
@@ -88,14 +89,20 @@ def fixture_data():
     candidate("adjudicated", "https://adjudicated-domain.test/page", decisions=["VERIFIED_BENIGN", "INSUFFICIENT", "VERIFIED_BENIGN"])
     missing = candidate("missing", "https://missing-domain.test/")
     missing["capture_chain_id"] = "missing-chain"
-    # Freeze record-level source metadata bytes, not just a source identifier.
+    # Freeze the exact record-level evidence as well as the source metadata.
+    # The deliberately missing candidate still points at an absent chain;
+    # its source snapshot attests the original generated chain.
+    chains_by_record = {(r["source_id"], r["record_id"]): r for r in captures}
     for source in sources:
         sid = source["source_id"]
         records = [{"record_id": r["record_id"], "kind": "candidate", "url_sha256": r["url_sha256"],
-                    "observed_at": r["observed_at"]} for r in candidates if r["source_id"] == sid]
+                    "observed_at": r["observed_at"],
+                    "evidence_sha256": evidence_record_digest(chains_by_record[(sid, r["record_id"])])}
+                   for r in candidates if r["source_id"] == sid]
         records += [{"record_id": r["record_id"], "kind": "corroboration",
                      "url_sha256": digest(r["subject_url"].encode("utf-8")),
-                     "observed_at": r["observed_at"]} for r in corroborations if r["source_id"] == sid]
+                     "observed_at": r["observed_at"], "evidence_sha256": evidence_record_digest(r)}
+                    for r in corroborations if r["source_id"] == sid]
         raw = b"SYNTHETIC:" + canonical_json({"records": sorted(records, key=lambda r: r["record_id"])})
         source["snapshot_b64"] = base64.b64encode(raw).decode("ascii")
         source["snapshot_sha256"] = digest(raw)

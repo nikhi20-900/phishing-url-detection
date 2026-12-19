@@ -84,6 +84,25 @@ class SyntheticPSL:
         return ".".join(labels[-suffix_size - 1:]) if len(labels) > suffix_size else None
 
 
+def assert_synthetic_url_scope(url):
+    """Require a provably reserved host even in dangling or rejected records.
+
+    This is a scope guard, not semantic URL acceptance; identify still rejects
+    credentials, malformed paths, ambiguous ports and other unsupported URLs.
+    """
+    if not isinstance(url, str) or not re.match(r"(?i)^https?://", url):
+        raise NonSyntheticInput("fixture URL must have an explicit synthetic HTTP(S) host")
+    try:
+        hostname = urlsplit(url).hostname
+        host = hostname.rstrip(".").encode("idna").decode("ascii").lower() if hostname else ""
+    except (ValueError, UnicodeError) as exc:
+        raise NonSyntheticInput("cannot establish synthetic URL host") from exc
+    if not (host == "test" or host.endswith(".test")) or not all(
+            re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+            for label in host.split(".")):
+        raise NonSyntheticInput("only reserved .test hosts may be processed")
+
+
 def identify(url, psl, *, allow_bare=False):
     # Reject instead of allowing the serving parser to repair ambiguous inputs.
     if (not isinstance(url, str) or not re.match(r"(?i)^https?://", url)

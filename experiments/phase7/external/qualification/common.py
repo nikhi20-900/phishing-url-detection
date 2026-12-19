@@ -14,7 +14,8 @@ PREFIX = "m6_issue42_dataset_qualification_contract_v1"
 POLICY_SHA256 = "c8a68d2f17514d9b1544bc48dc818413d57a34aa7d326a89a91aa0d50cb965aa"
 DOCUMENT_SHA256 = "e639557a36d413044b574b1973defb5d7c70bdf2193396ff78e94072df3cb300"
 MODE = "SYNTHETIC_ONLY"
-SCHEMA = "issue42-synthetic-v1"
+SCHEMA = "issue42-synthetic-v2"
+AUDIT_SCHEMA = "issue42-synthetic-audit-v2"
 INPUT_NAMES = (
     "sources.json", "candidates.json", "captures.json", "corroborations.json",
     "reviews.json", "historical.json", "holdout.json", "psl.dat",
@@ -33,9 +34,10 @@ class NonSyntheticInput(AuditError):
 
 class Reject(ValueError):
     """Controlled, non-sensitive row rejection code."""
-    def __init__(self, reason: str):
+    def __init__(self, reason: str, *, observed_reasons=()):
         super().__init__(reason)
         self.reason = reason
+        self.observed_reasons = list(dict.fromkeys((reason, *observed_reasons)))
 
 
 def digest(data: bytes) -> str:
@@ -111,23 +113,29 @@ def utc(value):
     return date
 
 
-def verified_payload(encoded, expected):
-    """Read inert synthetic bytes directly; never parse/render/fetch content."""
+def synthetic_payload(encoded):
+    """Enforce synthetic scope for every supplied payload, including unused records.
+
+    Empty bytes represent missing evidence and are excluded by verified_payload;
+    malformed or nonempty unmarked input cannot establish synthetic scope.
+    """
     if not isinstance(encoded, str) or len(encoded) > 2 * MAX_PAYLOAD_BYTES:
-        raise Reject("missing_or_insufficient_page_evidence")
+        raise NonSyntheticInput("invalid synthetic payload encoding or size")
     try:
         raw = base64.b64decode(encoded, validate=True)
     except (ValueError, TypeError) as exc:
-        raise Reject("missing_or_insufficient_page_evidence") from exc
-    if not raw or len(raw) > MAX_PAYLOAD_BYTES:
-        raise Reject("missing_or_insufficient_page_evidence")
-    if not raw.startswith(b"SYNTHETIC:"):
+        raise NonSyntheticInput("invalid synthetic payload encoding") from exc
+    if len(raw) > MAX_PAYLOAD_BYTES or base64.b64encode(raw).decode("ascii") != encoded:
+        raise NonSyntheticInput("invalid synthetic payload encoding or size")
+    if raw and not raw.startswith(b"SYNTHETIC:"):
         raise NonSyntheticInput("payload must be explicitly marked synthetic")
-    if base64.b64encode(raw).decode("ascii") != encoded:
-        raise Reject("missing_or_insufficient_page_evidence")
-    if digest(raw) != expected:
-        raise Reject("missing_or_insufficient_page_evidence")
-    if not raw[len(b"SYNTHETIC:"):].strip():
+    return raw
+
+
+def verified_payload(encoded, expected):
+    """Check the inert bytes and hash; never parse/render/fetch page content."""
+    raw = synthetic_payload(encoded)
+    if not raw or digest(raw) != expected or not raw[len(b"SYNTHETIC:"):].strip():
         raise Reject("missing_or_insufficient_page_evidence")
     return raw
 

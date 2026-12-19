@@ -13,7 +13,7 @@ from pathlib import Path
 
 from .audit_issue42_synthetic import evaluate
 from .common import (
-    AuditError, FixtureInputs, MODE, POLICY_SHA256, Reject, _read_local, canonical_json,
+    AUDIT_SCHEMA, AuditError, FixtureInputs, MODE, POLICY_SHA256, Reject, _read_local, canonical_json,
     decode_json, digest, fields, load_policy,
 )
 from .domain_verification import SyntheticPSL, audit_chain, identify
@@ -42,7 +42,7 @@ def verify_domain_logic(bundle, manifest, queue, policy):
         hits = {}
         try:
             original = identify(candidate["url"], psl)
-            source, _, chain = e.metadata(candidate, original)
+            source, observed, chain = e.metadata(candidate, original)
             identities = [original, *audit_chain(original, chain["hops"], psl)]
             # Independent direct pair comparisons (no ExclusionRegistry.hits).
             for name, (role, old_rows) in references.items():
@@ -69,9 +69,12 @@ def verify_domain_logic(bundle, manifest, queue, policy):
                 rank = (digest("\n".join(rank_fields).encode("utf-8")), rank_fields, candidate_id)
                 pool[candidate_id] = {"keys": set().union(*(x.keys for x in identities)),
                     "canonical": original.canonical_digest, "rank": rank,
-                    "stratum": original.stratum, "family": source["family"]}
+                    "stratum": original.stratum, "family": source["family"], "source": source,
+                    "observed": observed, "chain": chain, "identities": identities}
         except Reject as exc:
             reason = exc.reason
+        if record["family"] != e.known_family(candidate):
+            raise AuditError("independent source attribution differs")
         if record["inventory_hits"] != hits or (reason is not None and (
                 record["status"] != "EXCLUDED" or record["reason"] != reason)):
             raise AuditError("independent inventory/exclusion recomputation differs")
@@ -108,20 +111,33 @@ def verify_domain_logic(bundle, manifest, queue, policy):
             continue
         canonical[item["canonical"]] = i
         families[item["stratum"]][item["family"]].append(i)
-    expected_queue = set()
+    expected_intake = set()
     for stratum, by_family in families.items():
         columns = [by_family[f] for f in sorted(by_family)]
         sequence = [i for line in zip_longest(*columns) for i in line if i is not None]
         kept = sequence[:policy["sampling"]["review_caps"][stratum]]
-        expected_queue.update(kept)
+        expected_intake.update(kept)
         if any(rows[i]["reason"] != "unreviewed_budget" for i in sequence[len(kept):]):
             raise AuditError("independent review cap selection differs")
+    expected_queue = set()
+    for i in expected_intake:
+        item = pool[i]
+        try:
+            e.verify_evidence(e.candidates[i], item["source"], item["observed"], item["chain"],
+                              item["identities"], psl)
+        except Reject as exc:
+            if rows[i]["status"] != "EXCLUDED" or rows[i]["reason"] != exc.reason:
+                raise AuditError("review queue contains invalid synthetic evidence")
+        else:
+            expected_queue.add(i)
     actual_queue = {r["candidate_id"] for r in queue}
-    if len(actual_queue) != len(queue) or expected_queue != actual_queue:
-        raise AuditError("independent blinded queue selection differs")
+    if (len(actual_queue) != len(queue) or expected_queue != actual_queue or
+            manifest["synthetic_intake_count"] != len(expected_intake) or
+            manifest["synthetic_review_queue_count"] != len(expected_queue)):
+        raise AuditError("independent intake or blinded queue selection differs")
     eligible_groups = defaultdict(set)
     for candidate_id, row in rows.items():
-        if candidate_id in actual_queue and row.get("component_sha256") != groups[candidate_id]:
+        if candidate_id in expected_intake and row.get("component_sha256") != groups[candidate_id]:
             raise AuditError("independent connected component differs")
         if row["status"] == "SYNTHETIC_EVIDENCE_AND_DOMAIN_ELIGIBLE":
             if candidate_id not in actual_queue:
@@ -134,7 +150,8 @@ def verify_domain_logic(bundle, manifest, queue, policy):
     if eligible_groups["train"] & eligible_groups["validation"]:
         raise AuditError("independent split isolation failed")
     return {"synthetic_candidates_checked": len(rows), "synthetic_pre_review_components": len(set(groups.values())),
-            "synthetic_role_overlap": 0, "synthetic_review_queue_count": len(actual_queue)}
+            "synthetic_role_overlap": 0, "synthetic_intake_count": len(expected_intake),
+            "synthetic_review_queue_count": len(actual_queue)}
 
 
 def verify(fixture, release):
@@ -157,7 +174,7 @@ def verify(fixture, release):
         if digest(data) != hashes[name]:
             raise AuditError("synthetic report output digest mismatch")
     report, queue = decode_json(raw["audit.json"]), decode_json(raw["blinded-review-queue.json"])
-    if (report["mode"] != MODE or report["contract_sha256"] != POLICY_SHA256
+    if (report["schema"] != AUDIT_SCHEMA or report["mode"] != MODE or report["contract_sha256"] != POLICY_SHA256
             or report["qualification_status"] != "BLOCKED_ACTIVATION" or report["qualified_dataset"] is not False):
         raise AuditError("synthetic activation boundary mismatch")
     # Revalidate fixture schema/reservation and re-exercise evidence primitives.
