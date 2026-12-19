@@ -1,0 +1,45 @@
+name: Phase 7 synthetic qualification solver
+
+on:
+  push:
+    branches: ['phase-7*']
+    paths:
+      - '.github/workflows/phase7-qualification.yml'
+      - 'experiments/phase7/requirements-issue42-solver.txt'
+      - 'experiments/phase7/external/qualification/**'
+      - 'experiments/phase7/tests/test_issue42*.py'
+  pull_request:
+    branches: [phase-7-m6-operational-readiness-and-diagnostics]
+    paths:
+      - '.github/workflows/phase7-qualification.yml'
+      - 'experiments/phase7/requirements-issue42-solver.txt'
+      - 'experiments/phase7/external/qualification/**'
+      - 'experiments/phase7/tests/test_issue42*.py'
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic-solver:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v4
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: experiments/phase7/requirements-issue42-solver.txt
+      - run: python -m pip install -r experiments/phase7/requirements-issue42-solver.txt
+      - name: Verify frozen contract and pinned runtime
+        run: |
+          sha256sum -c experiments/phase7/reports/m6_issue42_dataset_qualification_contract_v1.sha256
+          python -c "from experiments.phase7.external.qualification.select_issue42_scalable import require_runtime; require_runtime()"
+      - name: Run offline synthetic qualification regressions
+        env:
+          ISSUE42_REQUIRE_PINNED: '1'
+          PYTHONPATH: .
+        run: python -m pytest -q experiments/phase7/tests/test_issue42*.py
