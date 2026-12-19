@@ -7,6 +7,7 @@ real release verifier, a solver trace authentication, or activation approval.
 from __future__ import annotations
 
 import argparse
+import stat
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from fractions import Fraction
@@ -31,6 +32,7 @@ MAX_CALLS = 512
 MAX_SUFFIX_CHECKS = 64
 MAX_COMBINATIONS = 100_000
 MAX_WITNESS_ROW_CHECKS = 1_000_000
+MAX_REPORT_JSON_DEPTH = 64
 OUTPUT_NAMES = {"selection.json", "output-manifest.json"}
 ROLE_FIELDS = {"status", "basis", "coverage", "solver_calls", "decision_trace_sha256", "selected_ids"}
 ROLE_BASES = {
@@ -234,6 +236,33 @@ def prove_canonical(rows, rules, ids):
             "enumerated_combinations": enumerated}
 
 
+def _check_role_metadata(status, basis, calls, trace, total):
+    """Reject impossible protocol combinations, without authenticating traces."""
+    empty = trace == digest(canonical_json([]))
+    if basis == "necessary_condition_shortfall":
+        valid = calls == 0 and empty
+    elif basis == "initial_milp":
+        # Only the first probe can produce this verdict. No decisions have
+        # been appended. Resource exhaustion can prevent even that probe.
+        valid = empty and (calls in (0, 1) if status == "UNKNOWN_RESOURCE_OR_SOLVER"
+                           else calls == 1)
+    elif basis == "forced_inclusion_indeterminate":
+        # A valid greedy witness follows the same ordered hard-prefix rules
+        # and never needs a forced probe. Thus an initial backend witness is
+        # required. Resource exhaustion may prevent the next call; an
+        # invalid forced backend answer requires that second call.
+        valid = calls >= (2 if status == "UNKNOWN_INVALID_WITNESS" else 1)
+    elif basis in {"canonical_sequential_feasibility", "final_integer_recheck"}:
+        # A completed positive-size selection (or its final recheck) must
+        # have at least one recorded decision.
+        valid = total == 0 or not empty
+    else:
+        # A prefix-conflict diagnostic can occur before recording a bit.
+        valid = True
+    if not valid:
+        raise AuditError("impossible solver status, basis, call count or trace metadata")
+
+
 def _check_role(rows, rules, result, full_selection):
     fields(result, ROLE_FIELDS, "invalid selection role schema")
     ranked = _ordered(rows, rules)
@@ -243,7 +272,8 @@ def _check_role(rows, rules, result, full_selection):
             or status not in ROLE_BASES or basis not in ROLE_BASES[status]
             or type(calls) is not int or not 0 <= calls <= MAX_CALLS):
         raise AuditError("invalid solver role verdict or resource count")
-    sha_id(result["decision_trace_sha256"])
+    trace = sha_id(result["decision_trace_sha256"])
+    _check_role_metadata(status, basis, calls, trace, rules.total)
     cov = coverage_for(ranked, rules)
     if canonical_json(cov) != canonical_json(result["coverage"]):
         raise AuditError("independent coverage differs")
@@ -251,15 +281,12 @@ def _check_role(rows, rules, result, full_selection):
     if not isinstance(ids, list) or (not full_selection and ids):
         raise AuditError("partial or malformed selection is forbidden")
     if status == "INFEASIBLE_PROVEN":
-        if (not cov["necessary_condition_shortfalls"] or calls != 0
-                or result["decision_trace_sha256"] != digest(canonical_json([]))):
+        if not cov["necessary_condition_shortfalls"]:
             raise AuditError("unsubstantiated mathematical coverage shortfall")
         return {"status": "COVERAGE_SHORTFALL_PROVEN", "coverage": cov}
     if cov["necessary_condition_shortfalls"]:
         raise AuditError("solver status contradicts necessary coverage shortfall")
     if status == "INFEASIBLE_SOLVER":
-        if calls < 1:
-            raise AuditError("backend infeasibility without a probe")
         proof, used = _exhaustive_completion([], ranked, rules, MAX_COMBINATIONS)
         if proof == "EXISTS":
             raise AuditError("independent witness contradicts backend infeasibility")
@@ -320,6 +347,47 @@ def verify_claims(rows, rules_by_role, claim):
     return {"status": verdict, "global_claim_proven": verdict.startswith("VERIFIED_SYNTHETIC_"), "roles": results}
 
 
+def _report_identities(root):
+    """Record physical directory/file identities without following leaf links."""
+    identities = {}
+    for name in (".", *sorted(OUTPUT_NAMES)):
+        entry = (root / name).lstat()
+        expected_type = stat.S_ISDIR if name == "." else stat.S_ISREG
+        if not expected_type(entry.st_mode):
+            raise AuditError("invalid or linked selection directory entry")
+        identities[name] = (entry.st_dev, entry.st_ino)
+    if len(set(identities.values())) != len(identities):
+        raise AuditError("selection entries share a physical identity")
+    return identities
+
+
+def _decode_report(raw):
+    """Bound JSON nesting before decoding; brackets inside strings are inert."""
+    depth = 0
+    in_string = escaped = False
+    for byte in raw:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif byte == 92:  # backslash
+                escaped = True
+            elif byte == 34:  # quote
+                in_string = False
+        elif byte == 34:
+            in_string = True
+        elif byte in (91, 123):  # [ or {
+            depth += 1
+            if depth > MAX_REPORT_JSON_DEPTH:
+                raise AuditError("selection JSON nesting limit exceeded")
+        elif byte in (93, 125):
+            depth -= 1
+            if depth < 0:
+                raise AuditError("invalid selection JSON nesting")
+    # Syntax, duplicate keys, strings and number validation remain in the
+    # existing strict decoder; this scanner is only a depth guard.
+    return decode_json(raw)
+
+
 def _read_selection(directory):
     path = Path(directory)
     if path.is_symlink() or not path.is_dir():
@@ -327,18 +395,21 @@ def _read_selection(directory):
     root = path.resolve()
     if {p.name for p in root.iterdir()} != OUTPUT_NAMES:
         raise AuditError("unexpected selection output directory contents")
+    identities = _report_identities(root)
     raw = {name: _read_local(root, name) for name in sorted(OUTPUT_NAMES)}
-    output = fields(decode_json(raw["output-manifest.json"]), ["mode", "qualified_dataset", "outputs"])
+    if identities != _report_identities(root):
+        raise AuditError("selection output identity changed during read")
+    output = fields(_decode_report(raw["output-manifest.json"]), ["mode", "qualified_dataset", "outputs"])
     if output["mode"] != MODE or output["qualified_dataset"] is not False:
         raise AuditError("real qualification is forbidden")
     hashes = fields(output["outputs"], ["selection.json"])
     if digest(raw["selection.json"]) != sha_id(hashes["selection.json"]):
         raise AuditError("selection output digest mismatch")
-    report = decode_json(raw["selection.json"])
+    report = _decode_report(raw["selection.json"])
     if (canonical_json(report) != raw["selection.json"]
             or canonical_json(output) != raw["output-manifest.json"]):
         raise AuditError("noncanonical selection serialization")
-    return root, raw, report
+    return root, raw, report, identities
 
 
 def _activation(policy):
@@ -395,16 +466,27 @@ def verify(fixture, selection, repeat):
     Byte equality of two directories is not proof of independently executed
     builds. All real gates remain blocked, even when synthetic claims prove.
     """
+    try:
+        return _verify(fixture, selection, repeat)
+    except RecursionError:
+        # A malformed deeply nested fixture or serialization must not leak
+        # a traceback or a non-protocol exit status.
+        raise AuditError("synthetic input nesting exceeds safe processing depth") from None
+
+
+def _verify(fixture, selection, repeat):
     policy = load_policy()
     bundle = FixtureInputs(fixture)
     implementation_sha = digest(SOLVER_FILE.read_bytes())
     verifier_sha = digest(Path(__file__).read_bytes())
-    a, first_raw, report = _read_selection(selection)
-    b, second_raw, _ = _read_selection(repeat)
+    a, first_raw, report, first_identities = _read_selection(selection)
+    b, second_raw, _, second_identities = _read_selection(repeat)
     roots = [bundle.root, a, b]
     if any(x == y or x.is_relative_to(y) or y.is_relative_to(x)
            for x, y in combinations(roots, 2)):
         raise AuditError("fixture and both report directories must be distinct and disjoint")
+    if set(first_identities.values()) & set(second_identities.values()):
+        raise AuditError("selection directories share a physical file or directory identity")
     if first_raw != second_raw:
         raise AuditError("two synthetic report outputs are not byte-identical")
     activation = _activation(policy)
@@ -427,14 +509,22 @@ def verify(fixture, selection, repeat):
         raise AuditError("verifier implementation changed during verification")
     if digest(SOLVER_FILE.read_bytes()) != implementation_sha:
         raise AuditError("solver implementation changed during verification")
-    for root, raw in ((a, first_raw), (b, second_raw)):
-        if {p.name for p in root.iterdir()} != OUTPUT_NAMES or any(
-                _read_local(root, name) != value for name, value in raw.items()):
-            raise AuditError("selection output changed during verification")
+    for root, raw, identities in ((a, first_raw, first_identities), (b, second_raw, second_identities)):
+        if ({p.name for p in root.iterdir()} != OUTPUT_NAMES
+                or _report_identities(root) != identities
+                or any(_read_local(root, name) != value for name, value in raw.items())
+                or _report_identities(root) != identities):
+            raise AuditError("selection output or identity changed during verification")
+    final_a, final_b = _report_identities(a), _report_identities(b)
+    if (final_a != first_identities or final_b != second_identities
+            or set(final_a.values()) & set(final_b.values())):
+        raise AuditError("selection output identities changed or overlap during verification")
     return {"schema": "issue42-synthetic-selection-verifier-v1", "mode": MODE,
             "contract_sha256": POLICY_SHA256, "input_manifest_sha256": digest(bundle.manifest_raw),
             "selection_sha256": digest(first_raw["selection.json"]), "byte_identical_report_directories": True,
             "verifier_implementation_sha256": verifier_sha,
+            "separate_report_file_identities": True,
+            "max_report_json_depth": MAX_REPORT_JSON_DEPTH,
             "proof_limits": {"max_suffix_checks_per_role": MAX_SUFFIX_CHECKS,
                              "max_combinations_per_role": MAX_COMBINATIONS,
                              "max_witness_row_checks_per_role": MAX_WITNESS_ROW_CHECKS},
@@ -459,9 +549,10 @@ def main():
     args = parser.parse_args()
     try:
         result = verify(args.fixture, args.selection, args.repeat)
-    except (AuditError, OSError, TypeError, KeyError, ValueError):
+        raw = canonical_json(result)
+    except (AuditError, OSError, TypeError, KeyError, ValueError, RecursionError):
         parser.exit(2, "Independent selection verification blocked: invalid or inaccessible synthetic inputs\n")
-    print(canonical_json(result).decode(), end="")
+    print(raw.decode(), end="")
     if not result["selection_claim_verification"]["global_claim_proven"]:
         parser.exit(3, "Synthetic claim indeterminate; real activation blocked\n")
 

@@ -1,6 +1,10 @@
 """Independent synthetic selection verification, including forged rehashed reports."""
 import os
 import random
+import shutil
+import subprocess
+import sys
+from collections import Counter
 from dataclasses import replace
 from itertools import combinations
 
@@ -32,9 +36,11 @@ def ids(rows):
 
 
 def role_claim(rows, q, status, selected=()):
-    return {"status": status, "basis": sorted(v.ROLE_BASES[status])[0],
+    trace = [["fixture-only-nonempty-trace"]] if status == "FEASIBLE_MILP_REFERENCE" else []
+    basis = "initial_milp" if status == "UNKNOWN_RESOURCE_OR_SOLVER" else sorted(v.ROLE_BASES[status])[0]
+    return {"status": status, "basis": basis,
             "coverage": v.coverage_for(rows, q), "solver_calls": int(status == "INFEASIBLE_SOLVER"),
-            "decision_trace_sha256": digest(canonical_json([])), "selected_ids": ids(selected)}
+            "decision_trace_sha256": digest(canonical_json(trace)), "selected_ids": ids(selected)}
 
 
 def test_canonical_alias_trap_and_reversed_input():
@@ -116,13 +122,34 @@ def test_producer_unknown_not_promoted_even_for_feasible_pool():
     assert not v.verify_claims(train+val, {r: Q for r in v.ROLES}, claim)["global_claim_proven"]
 
 
+def independent_count_oracle(rows, quota):
+    """Test-only predicate; do not call verifier or producer witness logic."""
+    if len(rows) != sum(quota.strata.values()) or len({r.component for r in rows}) != len(rows):
+        return False
+    strata = Counter(r.stratum for r in rows)
+    families = Counter(r.family for r in rows)
+    categories = Counter(r.category for r in rows)
+    return (dict(strata) == quota.strata
+            and max(families.values(), default=0) <= quota.family_cap
+            and sum(n >= quota.family_floor for n in families.values()) >= quota.family_min_groups
+            and max(categories.values(), default=0) <= quota.category_cap
+            and categories.get("other_unknown", 0) <= quota.unknown_cap
+            and sum(n >= quota.category_floor for k, n in categories.items()
+                    if k != "other_unknown") >= quota.category_min_groups)
+
+
 @pytest.mark.parametrize("seed", range(20))
 def test_canonical_proof_agrees_with_small_exhaustive_oracle(seed):
     rng = random.Random(seed)
     rows = [row(i, comp=f"c{rng.randrange(7)}", stratum=rng.choice([HOME, PATH]),
                 fam=rng.choice(["a","b","c"]), cat=rng.choice(CATS+["other_unknown"]))
             for i in range(10)]
-    feasible = [c for c in combinations(rows, Q.total) if v.witness_counts(c, Q) is not None]
+    feasible = []
+    for choice in combinations(rows, Q.total):
+        expected = independent_count_oracle(choice, Q)
+        assert (v.witness_counts(choice, Q) is not None) == expected
+        if expected:
+            feasible.append(choice)
     if feasible:
         assert v.prove_canonical(rows, Q, ids(feasible[0]))["status"] == "CANONICAL_PROVEN"
         if len(feasible) > 1:
@@ -130,6 +157,36 @@ def test_canonical_proof_agrees_with_small_exhaustive_oracle(seed):
                 v.prove_canonical(rows, Q, ids(feasible[-1]))
     else:
         assert v._exhaustive_completion([], rows, Q, v.MAX_COMBINATIONS)[0] == "ABSENT"
+
+
+def test_seeded_independent_oracle_210000_subsets():
+    checked = feasible_pools = noncanonical = 0
+    for seed in range(1000):
+        rng = random.Random(seed)
+        q = replace(Q, family_cap=rng.choice([2,3,4]), category_cap=rng.choice([2,3,4]),
+                    unknown_cap=rng.choice([0,1,2]), family_floor=rng.choice([1,2]),
+                    category_floor=rng.choice([1,2]))
+        rows = [row(i, comp=str(rng.randrange(7)), stratum=rng.choice(list(q.strata)),
+                    fam=rng.choice(["a","b","c"]), cat=rng.choice(CATS[:3]+["other_unknown"]))
+                for i in range(10)]
+        feasible = []
+        for choice in combinations(rows,q.total):
+            expected = independent_count_oracle(choice,q)
+            assert (v.witness_counts(choice,q) is not None) == expected, seed
+            checked += 1
+            if expected:
+                feasible.append(choice)
+        if feasible:
+            feasible_pools += 1
+            assert not v.coverage_for(rows,q)["necessary_condition_shortfalls"]
+            assert v.prove_canonical(rows,q,ids(feasible[0]))["status"] == "CANONICAL_PROVEN"
+            if len(feasible)>1:
+                with pytest.raises(AuditError, match="earlier ranked"):
+                    v.prove_canonical(rows,q,ids(feasible[-1]))
+                noncanonical += 1
+        else:
+            assert v._exhaustive_completion([],rows,q,v.MAX_COMBINATIONS)[0] == "ABSENT"
+    assert (checked, feasible_pools, noncanonical) == (210000,604,507)
 
 
 def test_scale_and_constrained_validation_witness():
@@ -185,6 +242,7 @@ def test_report_replay_and_blocked_activation(reports):
     result = v.verify(*reports)
     assert result == v.verify(*reports)
     assert result["selection_claim_verification"]["status"] == "VERIFIED_SYNTHETIC_COVERAGE_SHORTFALL"
+    assert result["separate_report_file_identities"] is True
     assert result["real_activation_authorized"] is False
     assert result["real_admissions"] == 0 and result["qualified_dataset"] is False
     assert all(s.startswith("BLOCKED") for s in result["real_gates"].values())
@@ -302,3 +360,179 @@ def test_global_pool_limit_never_verified(monkeypatch):
     claim["selection_status"] = "SYNTHETIC_MILP_FEASIBLE"
     with pytest.raises(AuditError):
         v.verify_claims(rows, {r: Q for r in v.ROLES}, claim)
+
+
+@pytest.mark.parametrize("name", ["selection.json", "output-manifest.json", "both"])
+def test_cross_directory_hardlinks_rejected(reports, name):
+    fixture,a,b = reports
+    for n in v.OUTPUT_NAMES if name == "both" else [name]:
+        (b/n).unlink()
+        os.link(a/n,b/n)
+        assert os.path.samefile(a/n,b/n)
+    with pytest.raises(AuditError, match="physical"):
+        v.verify(fixture,a,b)
+
+
+@pytest.mark.parametrize("mutation", ["hardlink", "equal_bytes_new_inode", "directory_replacement"])
+def test_same_bytes_identity_changes_rejected_at_postflight(reports, monkeypatch, mutation):
+    fixture,a,b = reports
+    original = v.verify_claims
+    def change(*args):
+        result = original(*args)
+        path = b/"selection.json"
+        if mutation == "hardlink":
+            path.unlink()
+            os.link(a/"selection.json",path)
+        elif mutation == "equal_bytes_new_inode":
+            replacement = b.parent/"replacement"
+            replacement.write_bytes(path.read_bytes())
+            assert not os.path.samefile(replacement,path)
+            replacement.replace(path)
+        else:
+            renamed = b.with_name("previous-report")
+            b.rename(renamed)
+            shutil.copytree(renamed,b)
+            assert not os.path.samefile(renamed,b)
+        assert (a/"selection.json").read_bytes() == (b/"selection.json").read_bytes()
+        return result
+    monkeypatch.setattr(v,"verify_claims",change)
+    with pytest.raises(AuditError, match="changed"):
+        v.verify(fixture,a,b)
+
+
+@pytest.mark.parametrize("status,basis,calls,empty,expected", [
+    ("INFEASIBLE_SOLVER","initial_milp",1,True,True),
+    ("INFEASIBLE_SOLVER","initial_milp",0,True,False),
+    ("INFEASIBLE_SOLVER","initial_milp",512,True,False),
+    ("INFEASIBLE_SOLVER","initial_milp",1,False,False),
+    ("UNKNOWN_RESOURCE_OR_SOLVER","initial_milp",0,True,True),
+    ("UNKNOWN_RESOURCE_OR_SOLVER","initial_milp",1,True,True),
+    ("UNKNOWN_RESOURCE_OR_SOLVER","initial_milp",2,True,False),
+    ("UNKNOWN_RESOURCE_OR_SOLVER","initial_milp",1,False,False),
+    ("UNKNOWN_INVALID_WITNESS","initial_milp",1,True,True),
+    ("UNKNOWN_INVALID_WITNESS","initial_milp",0,True,False),
+    ("UNKNOWN_INVALID_WITNESS","initial_milp",2,True,False),
+    ("UNKNOWN_INVALID_WITNESS","initial_milp",1,False,False),
+    ("UNKNOWN_RESOURCE_OR_SOLVER","forced_inclusion_indeterminate",0,True,False),
+    ("UNKNOWN_RESOURCE_OR_SOLVER","forced_inclusion_indeterminate",1,True,True),
+    ("UNKNOWN_INVALID_WITNESS","forced_inclusion_indeterminate",0,True,False),
+    ("UNKNOWN_INVALID_WITNESS","forced_inclusion_indeterminate",1,True,False),
+    ("UNKNOWN_INVALID_WITNESS","forced_inclusion_indeterminate",2,True,True),
+    ("FEASIBLE_MILP_REFERENCE","canonical_sequential_feasibility",0,False,True),
+    ("FEASIBLE_MILP_REFERENCE","canonical_sequential_feasibility",0,True,False),
+    ("UNKNOWN_INVALID_WITNESS","final_integer_recheck",1,False,True),
+    ("UNKNOWN_INVALID_WITNESS","final_integer_recheck",1,True,False),
+    ("UNKNOWN_INVALID_WITNESS","prefix_conflict",1,True,True),
+    ("INFEASIBLE_PROVEN","necessary_condition_shortfall",0,True,True),
+    ("INFEASIBLE_PROVEN","necessary_condition_shortfall",1,True,False),
+    ("INFEASIBLE_PROVEN","necessary_condition_shortfall",0,False,False),
+])
+def test_deterministic_producer_metadata_protocol(status,basis,calls,empty,expected):
+    trace = digest(canonical_json([] if empty else [["fictional-decision"]]))
+    if expected:
+        v._check_role_metadata(status,basis,calls,trace,Q.total)
+    else:
+        with pytest.raises(AuditError, match="impossible solver"):
+            v._check_role_metadata(status,basis,calls,trace,Q.total)
+
+
+def test_impossible_metadata_cannot_receive_proof():
+    rows = [row(0), row(1), row(2,stratum=PATH), row(3,stratum=PATH),
+            row(4,comp="shared",fam="b",cat=CATS[1]), row(5,comp="shared",fam="b",cat=CATS[1])]
+    q = replace(Q,family_cap=2)
+    claim = role_claim(rows,q,"INFEASIBLE_SOLVER")
+    claim["solver_calls"] = 512
+    claim["decision_trace_sha256"] = "1"*64
+    with pytest.raises(AuditError, match="impossible solver"):
+        v._check_role(rows,q,claim,False)
+    feasible = good()
+    claim = role_claim(feasible,Q,"FEASIBLE_MILP_REFERENCE",feasible)
+    claim["decision_trace_sha256"] = digest(canonical_json([]))
+    with pytest.raises(AuditError, match="impossible solver"):
+        v._check_role(feasible,Q,claim,True)
+
+
+@pytest.mark.parametrize("target", ["selection.json","output-manifest.json"])
+def test_deep_rehashed_report_cli_rejected(reports,target):
+    fixture,a,b = reports
+    raw = b"["*10000+b"0"+b"]"*10000
+    (b/target).write_bytes(raw)
+    if target == "selection.json":
+        (b/"output-manifest.json").write_bytes(canonical_json({
+            "mode":v.MODE,"qualified_dataset":False,"outputs":{"selection.json":digest(raw)}}))
+    with pytest.raises(AuditError, match="nesting"):
+        v.verify(fixture,a,b)
+    result = subprocess.run([sys.executable,"-m",v.__name__,"--fixture",str(fixture),
+                             "--selection",str(a),"--repeat",str(b)],capture_output=True,text=True)
+    assert result.returncode == 2 and result.stdout == ""
+    assert "blocked" in result.stderr and "Traceback" not in result.stderr
+
+
+def test_json_depth_guard_ignores_brackets_inside_escaped_strings():
+    doc = {"case": '["\\\"'+'{'*10000+'}'*10000+'"]'}
+    assert v._decode_report(canonical_json(doc)) == doc
+    shallow = b"["*v.MAX_REPORT_JSON_DEPTH+b"0"+b"]"*v.MAX_REPORT_JSON_DEPTH
+    assert v._decode_report(shallow) is not None
+    with pytest.raises(AuditError,match="nesting"):
+        v._decode_report(b"["+shallow+b"]")
+
+
+def test_fixture_recursion_is_normalized(reports, monkeypatch):
+    def malformed(*args):
+        raise RecursionError("simulated shared parser recursion")
+    monkeypatch.setattr(v,"FixtureInputs",malformed)
+    with pytest.raises(AuditError,match="nesting"):
+        v.verify(*reports)
+
+
+def test_positive_serialized_report_reduced_test_only_policy(reports, monkeypatch, tmp_path):
+    """Real producer/audit/verifier calls on the existing checksummed fixture.
+
+    The positive path uses smaller in-memory quotas, only in this test. The
+    frozen-policy CLI has no override and must reject these diagnostic files.
+    """
+    from experiments.phase7.external.qualification import select_issue42_scalable as producer
+    fixture,_,_ = reports
+    frozen = load_policy()
+    small = load_policy()
+    sampling = small["sampling"]
+    sampling["exact_domain_targets"] = {
+        "train": {"homepage":1,"single_path":1,"deep_path":1,"query_bearing":1,"total":4},
+        "validation": {"homepage":0,"single_path":1,"deep_path":0,"query_bearing":1,"total":2},
+    }
+    sampling["source_family_min_count_meeting_floor_per_split"] = 2
+    sampling["source_family_max_fraction_per_split"] = 0.75
+    sampling["known_category_min_count_meeting_floor_per_split"] = 1
+    sampling["category_max_fraction_per_split"] = 1.0
+    a,b = tmp_path/"positive-a",tmp_path/"positive-b"
+    with monkeypatch.context() as patch:
+        patch.setattr(producer,"load_policy",lambda:small)
+        patch.setattr(v,"load_policy",lambda:small)
+        first = producer.run(fixture,a)
+        second = producer.run(fixture,b)
+        assert first == second
+        assert first["selection_status"] == "SYNTHETIC_MILP_FEASIBLE"
+        assert first["roles"]["train"]["selected_ids"] == [
+            "candidate-deep","candidate-adjudicated","candidate-duplicate","candidate-tenant-b"
+        ]
+        assert first["roles"]["validation"]["selected_ids"] == ["candidate-redirect","candidate-query"]
+        outcome = v.verify(fixture,a,b)
+        assert outcome["selection_claim_verification"]["status"] == "VERIFIED_SYNTHETIC_CANONICAL_SELECTION"
+        assert outcome["selection_claim_verification"]["roles"]["train"]["selected_counts"]["components"] == 4
+        assert outcome["selection_claim_verification"]["roles"]["validation"]["selected_counts"]["components"] == 2
+        assert outcome["real_activation_authorized"] is False and outcome["qualified_dataset"] is False
+        assert all(x.startswith("BLOCKED") for x in outcome["real_gates"].values())
+        # Even a mathematically valid completed witness cannot use an empty trace.
+        rewrite_both((fixture,a,b),lambda d:d["roles"]["train"].__setitem__(
+            "decision_trace_sha256",digest(canonical_json([]))))
+        with pytest.raises(AuditError,match="impossible solver"):
+            v.verify(fixture,a,b)
+        # Restore exact original producer outputs, then verify real policy rejection below.
+        rewrite_both((fixture,a,b),lambda d:d["roles"]["train"].__setitem__(
+            "decision_trace_sha256",first["roles"]["train"]["decision_trace_sha256"]))
+    assert load_policy() == frozen
+    with pytest.raises(AuditError,match="provenance"):
+        v.verify(fixture,a,b)
+    result = subprocess.run([sys.executable,"-m",v.__name__,"--fixture",str(fixture),
+                             "--selection",str(a),"--repeat",str(b)],capture_output=True,text=True)
+    assert result.returncode == 2 and result.stdout == ""
